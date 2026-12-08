@@ -1,0 +1,2702 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Live leaderboard og spilleplan til padelturneringen">
+<meta name="apple-mobile-web-app-title" content="Padel Cup">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>PADEL CUP 2026</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='16' fill='%23C6FF00'/%3E%3Cpath d='M8 10c7 5 7 15 0 20M32 10c-7 5-7 15 0 20' stroke='%2305070f' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   1. DESIGN TOKENS & BASE
+   ===================================================================== */
+:root{
+  --bg:#05070f; --bg2:#0a1022;
+  --lime:#C6FF00; --lime-soft:rgba(198,255,0,.14);
+  --pink:#FF2E88; --blue:#00D1FF;
+  --text:#EEF2FF; --muted:#8B93B0; --dim:#545c7a;
+  --gold:#FFD54A; --silver:#D3DCE8; --bronze:#E7A06A;
+  --glass:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.022));
+  --glass-b:rgba(255,255,255,.09);
+  --radius:20px;
+  --font-d:'Bebas Neue','Oswald',Impact,'Arial Narrow',sans-serif;
+  --font-b:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --nav-h:66px; --safe-b:env(safe-area-inset-bottom,0px);
+  --row-h:62px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{font-family:var(--font-b);background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;padding-bottom:calc(var(--nav-h) + var(--safe-b) + 28px);line-height:1.4}
+body.no-scroll{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-user-select:none;user-select:none}
+input,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+::selection{background:var(--lime);color:#000}
+
+/* Baggrund: glød + diskret banegitter */
+.bg-fx{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(55vmax 55vmax at 110% -10%,rgba(198,255,0,.11),transparent 60%),
+    radial-gradient(50vmax 50vmax at -20% 35%,rgba(0,209,255,.09),transparent 60%),
+    radial-gradient(45vmax 45vmax at 60% 125%,rgba(255,46,136,.10),transparent 60%),
+    linear-gradient(180deg,#05070f,#080d1e 50%,#05070f)}
+.bg-fx::after{content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:46px 46px;-webkit-mask-image:radial-gradient(circle at 50% 25%,#000,transparent 75%);mask-image:radial-gradient(circle at 50% 25%,#000,transparent 75%)}
+
+.glass{background:var(--glass);border:1px solid var(--glass-b);border-radius:var(--radius);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 14px 40px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+/* =====================================================================
+   2. HEADER, PROGRESS & NAVIGATION
+   ===================================================================== */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
+  background:linear-gradient(180deg,rgba(5,7,15,.94),rgba(5,7,15,.78));
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#141c38,#0b1124);border:1px solid rgba(198,255,0,.35);box-shadow:0 0 22px -4px rgba(198,255,0,.55)}
+.logo svg{width:30px;height:30px;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.brand-tx{min-width:0}
+#tName{font-family:var(--font-d);font-weight:400;font-size:clamp(24px,7vw,32px);letter-spacing:1.5px;line-height:.95;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(90deg,#fff,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+#tName:hover{filter:drop-shadow(0 0 10px rgba(198,255,0,.5))}
+.name-edit{font-family:var(--font-d);font-size:28px;letter-spacing:1px;background:rgba(255,255,255,.08);border:1px solid var(--lime);
+  border-radius:10px;padding:2px 8px;width:min(60vw,320px);outline:none}
+.sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.sub b{color:var(--lime);font-weight:700}
+.top-actions{margin-left:auto;display:flex;gap:8px;flex:none}
+.icon-btn{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);transition:.2s}
+.icon-btn svg{width:20px;height:20px}
+.icon-btn:hover{border-color:var(--lime);color:var(--lime);box-shadow:0 0 18px -4px rgba(198,255,0,.6)}
+.progress{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:rgba(255,255,255,.05)}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--lime));
+  box-shadow:0 0 12px var(--lime);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);
+  height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);
+  background:rgba(7,10,22,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.07)}
+.nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:11px;font-weight:600;color:var(--muted);transition:color .2s}
+.nav button svg{width:24px;height:24px;transition:transform .25s}
+.nav button.active{color:var(--lime)}
+.nav button.active svg{transform:translateY(-2px);filter:drop-shadow(0 0 8px rgba(198,255,0,.7))}
+.nav button.active::before{content:'';position:absolute;top:0;width:38px;height:3px;border-radius:0 0 4px 4px;
+  background:var(--lime);box-shadow:0 0 14px var(--lime)}
+@media (min-width:1040px){
+  body{padding-bottom:48px}
+  .nav{position:fixed;top:14px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);height:auto;padding:5px;
+    grid-template-columns:repeat(4,auto);gap:4px;border-radius:999px;border:1px solid rgba(255,255,255,.1);z-index:45}
+  .nav button{flex-direction:row;gap:8px;font-size:14px;padding:10px 18px;border-radius:999px}
+  .nav button svg{width:18px;height:18px}
+  .nav button.active{background:var(--lime);color:#0a0f00}
+  .nav button.active svg{transform:none;filter:none}
+  .nav button.active::before{display:none}
+  .nav button:not(.active):hover{color:#fff;background:rgba(255,255,255,.06)}
+}
+
+/* =====================================================================
+   3. LAYOUT & GENERELLE KOMPONENTER
+   ===================================================================== */
+main{max-width:1180px;margin:0 auto;padding:18px 16px}
+.view{display:none}
+.view.active{display:block;animation:viewIn .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sec-title{font-family:var(--font-d);font-weight:400;font-size:32px;letter-spacing:1.2px;line-height:1;display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.sec-title::before{content:'';width:6px;height:24px;border-radius:3px;background:var(--lime);box-shadow:0 0 14px var(--lime)}
+.sec-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card-pad{padding:18px}
+.card-title{font-family:var(--font-d);font-weight:400;font-size:22px;letter-spacing:1px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
+.card-title small{font-family:var(--font-b);font-size:12px;letter-spacing:0;color:var(--muted);font-weight:500}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;
+  font-weight:700;font-size:15px;border:1px solid transparent;transition:transform .12s,box-shadow .2s,background .2s,opacity .2s;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn svg{width:18px;height:18px}
+.btn.primary{background:var(--lime);color:#0a0f00;box-shadow:0 10px 30px -10px rgba(198,255,0,.75)}
+.btn.primary:hover{box-shadow:0 10px 36px -6px rgba(198,255,0,.85)}
+.btn.primary:disabled{opacity:.3;box-shadow:none;cursor:not-allowed;transform:none}
+.btn.ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.13)}
+.btn.ghost:hover{border-color:rgba(255,255,255,.3)}
+.btn.ghost:disabled{opacity:.35;cursor:not-allowed}
+.btn.blue{background:rgba(0,209,255,.1);color:var(--blue);border-color:rgba(0,209,255,.35)}
+.btn.danger{background:rgba(255,46,136,.1);color:#ff74ad;border-color:rgba(255,46,136,.35)}
+.btn.danger.solid{background:var(--pink);color:#fff}
+.btn.block{width:100%}
+.btn.sm{min-height:38px;font-size:13px;padding:0 13px;border-radius:11px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted);white-space:nowrap}
+.chip-now{background:var(--lime);color:#0a0f00;box-shadow:0 0 20px -4px var(--lime)}
+.chip-done{background:rgba(198,255,0,.12);color:var(--lime)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor;opacity:1}70%{box-shadow:0 0 0 7px transparent;opacity:.6}100%{box-shadow:0 0 0 0 transparent;opacity:1}}
+
+/* Avatar med spillerens farve */
+.av{--c:#C6FF00;width:34px;height:34px;flex:none;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:12px;
+  letter-spacing:.02em;color:#05070f;background:var(--c);box-shadow:0 0 0 2px rgba(5,7,15,.9),0 0 16px -3px var(--c)}
+.av.sm{width:26px;height:26px;font-size:10px}
+.av.big{width:58px;height:58px;font-size:19px}
+.av.xl{width:76px;height:76px;font-size:25px}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--safe-b) + 18px);transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  z-index:400;background:rgba(18,26,51,.96);border:1px solid rgba(198,255,0,.35);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;
+  font-size:14px;box-shadow:0 14px 40px -10px rgba(0,0,0,.8);transition:.3s cubic-bezier(.2,.8,.2,1);max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (min-width:1040px){#toast{bottom:28px}}
+
+/* =====================================================================
+   4. KAMPE: TIMER, RUNDER & KAMPKORT
+   ===================================================================== */
+.timer{position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:18px;overflow:hidden}
+.timer-info{flex:1;min-width:0}
+.timer-digits{font-family:var(--font-d);font-size:58px;line-height:.95;letter-spacing:2px;font-variant-numeric:tabular-nums;transition:color .3s,text-shadow .3s}
+.timer.running .timer-digits{color:var(--lime);text-shadow:0 0 24px rgba(198,255,0,.55)}
+.timer.warn .timer-digits{color:var(--pink);text-shadow:0 0 24px rgba(255,46,136,.6)}
+.timer.expired{animation:flash 1s infinite;border-color:var(--pink)}
+.timer.expired .timer-digits{color:var(--pink)}
+@keyframes flash{50%{background:rgba(255,46,136,.18);box-shadow:0 0 50px -6px rgba(255,46,136,.7)}}
+.timer-ctrls{display:flex;gap:8px;align-items:center}
+.rbtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  font-weight:800;font-size:14px;transition:.15s;touch-action:manipulation}
+.rbtn svg{width:20px;height:20px}
+.rbtn:active{transform:scale(.92)}
+.rbtn.main{width:62px;height:62px;background:var(--lime);color:#0a0f00;border:0;box-shadow:0 8px 26px -6px rgba(198,255,0,.7)}
+.rbtn.main svg{width:26px;height:26px}
+.timer-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06)}
+.timer-bar i{display:block;height:100%;background:var(--lime);width:100%;transition:width .3s linear}
+.timer.warn .timer-bar i,.timer.expired .timer-bar i{background:var(--pink)}
+
+.finished-banner{display:flex;align-items:center;gap:14px;padding:18px;margin-bottom:18px;border-color:rgba(255,213,74,.45);
+  background:linear-gradient(120deg,rgba(255,213,74,.16),rgba(198,255,0,.06))}
+.finished-banner .fb-ic{font-size:40px;animation:bob 2s ease-in-out infinite}
+.finished-banner b{font-family:var(--font-d);font-size:26px;font-weight:400;letter-spacing:1px;display:block;line-height:1}
+@keyframes bob{50%{transform:translateY(-5px) rotate(-6deg)}}
+
+.rounds{display:grid;gap:16px}
+@media (min-width:760px){.rounds{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1100px){.rounds{grid-template-columns:repeat(3,1fr)}}
+.round{padding:16px;scroll-margin-top:96px;transition:border-color .3s,box-shadow .3s}
+.round-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.round-no{display:flex;align-items:baseline;gap:8px;font-family:var(--font-d)}
+.round-no span{font-size:19px;letter-spacing:2px;color:var(--muted)}
+.round-no b{font-size:42px;line-height:.85;font-weight:400}
+.round.is-current{border-color:rgba(198,255,0,.5);box-shadow:0 0 0 1px rgba(198,255,0,.2),0 24px 60px -24px rgba(198,255,0,.45)}
+.round.is-current .round-no b{color:var(--lime);text-shadow:0 0 20px rgba(198,255,0,.6)}
+.round.is-done{background:linear-gradient(180deg,rgba(198,255,0,.045),rgba(255,255,255,.02))}
+.match-list{display:grid;gap:10px}
+.match{display:block;width:100%;text-align:left;padding:11px 14px 12px;border-radius:15px;background:rgba(255,255,255,.035);
+  border:1px solid rgba(255,255,255,.07);transition:transform .15s,border-color .2s,background .2s;position:relative;overflow:hidden}
+.match:hover{border-color:rgba(198,255,0,.4);background:rgba(198,255,0,.05)}
+.match:active{transform:scale(.985)}
+.match.is-done::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--lime);box-shadow:0 0 10px var(--lime)}
+.match.is-live{border-color:rgba(255,46,136,.5);background:rgba(255,46,136,.06)}
+.match.is-pending{border-style:dashed;border-color:rgba(255,255,255,.14)}
+.m-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.court{font-family:var(--font-d);letter-spacing:1.6px;font-size:15px;color:var(--blue)}
+.m-state{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.m-state.ok{color:var(--lime);background:rgba(198,255,0,.1)}
+.m-state.live{color:#fff;background:var(--pink)}
+.m-state.todo{color:var(--muted);background:rgba(255,255,255,.06)}
+.match:hover .m-state.todo{color:var(--lime)}
+.team{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 0}
+.team .names{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .names i{font-style:normal;color:var(--dim);margin:0 3px}
+.team .sc{font-family:var(--font-d);font-size:34px;line-height:1;min-width:26px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.team.win .names{color:#fff}
+.team.win .sc{color:var(--lime);text-shadow:0 0 18px rgba(198,255,0,.6)}
+.team.lose{opacity:.5}
+.is-pending .sc{color:var(--dim)}
+.is-live .sc{color:#fff}
+.rest{margin-top:12px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rest b{color:var(--text);font-weight:600}
+.rest em{color:var(--dim);font-style:normal}
+
+/* =====================================================================
+   5. LEADERBOARD, PODIE & BADGES
+   ===================================================================== */
+.lb-status{color:var(--muted);font-size:13px;margin:-6px 0 14px}
+.lb-actions{display:flex;gap:8px}
+.podium{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:10px;margin:8px 0 18px}
+.podium-empty{grid-column:1/-1;padding:26px;text-align:center;color:var(--muted)}
+.pod{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0;transition:transform .2s;animation:podIn .7s cubic-bezier(.2,.9,.3,1.2) both}
+.pod:hover{transform:translateY(-4px)}
+.pod1{animation-delay:.15s}.pod3{animation-delay:.3s}
+@keyframes podIn{from{opacity:0;transform:translateY(30px) scale(.9)}}
+.pod .crown{font-size:26px;margin-bottom:-6px;animation:bob 2.4s ease-in-out infinite}
+.pod-name{font-weight:800;font-size:15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod-pts{font-family:var(--font-d);font-size:30px;line-height:.9}
+.pod-pts small{font-size:14px;color:var(--muted);letter-spacing:1px}
+.pod-block{width:100%;border-radius:14px 14px 6px 6px;display:grid;place-items:center;font-family:var(--font-d);font-size:42px;
+  color:rgba(0,0,0,.55);position:relative;overflow:hidden}
+.pod-block::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);
+  transform:translateX(-120%);animation:shine 4s ease-in-out infinite}
+@keyframes shine{40%,100%{transform:translateX(120%)}}
+.pod1 .pod-block{height:118px;background:linear-gradient(180deg,#ffe58a,var(--gold) 50%,#c99a17);box-shadow:0 0 40px -6px rgba(255,213,74,.6)}
+.pod2 .pod-block{height:88px;background:linear-gradient(180deg,#f2f6fb,var(--silver) 50%,#97a3b4);box-shadow:0 0 30px -10px rgba(211,220,232,.5)}
+.pod3 .pod-block{height:66px;background:linear-gradient(180deg,#f6c49d,var(--bronze) 50%,#a9653a);box-shadow:0 0 30px -10px rgba(231,160,106,.5)}
+.pod1 .pod-pts{color:var(--gold)}
+.pod1 .av{box-shadow:0 0 0 3px var(--gold),0 0 30px -2px var(--gold)}
+.pod2 .av{box-shadow:0 0 0 3px var(--silver)}
+.pod3 .av{box-shadow:0 0 0 3px var(--bronze)}
+
+.lb{overflow:hidden;padding:6px 0}
+.lb-cols,.lb-row{display:grid;grid-template-columns:34px 34px minmax(0,1fr) 50px 56px;align-items:center;gap:4px;padding:0 12px}
+.lb-cols{height:34px;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid rgba(255,255,255,.06)}
+.lb-cols span:nth-child(n+4),.lb-row .c,.lb-row .pts{text-align:right}
+.lb-rows{position:relative;height:calc(var(--row-h) * 10)}
+.lb-row{position:absolute;left:0;right:0;top:0;height:var(--row-h);text-align:left;
+  transform:translateY(calc(var(--i,0) * var(--row-h)));transition:transform .8s cubic-bezier(.2,.85,.25,1),background .3s;
+  border-bottom:1px solid rgba(255,255,255,.045)}
+.lb-row:hover{background:rgba(255,255,255,.04)}
+.lb-row.flash-up{animation:flashUp 1.6s ease}
+.lb-row.flash-down{animation:flashDown 1.6s ease}
+@keyframes flashUp{0%,40%{background:rgba(198,255,0,.16)}}
+@keyframes flashDown{0%,40%{background:rgba(255,46,136,.13)}}
+.rk{font-family:var(--font-d);font-size:26px;line-height:1;color:var(--muted);text-align:center}
+.lb-row.r1 .rk{color:var(--gold);text-shadow:0 0 14px rgba(255,213,74,.6)}
+.lb-row.r2 .rk{color:var(--silver)}
+.lb-row.r3 .rk{color:var(--bronze)}
+.lb-row.r1{box-shadow:inset 3px 0 0 var(--gold)}
+.lb-row.r2{box-shadow:inset 3px 0 0 var(--silver)}
+.lb-row.r3{box-shadow:inset 3px 0 0 var(--bronze)}
+.mv{font-size:11px;font-weight:800;text-align:center;white-space:nowrap}
+.mv.up{color:var(--lime)}.mv.down{color:var(--pink)}.mv.same{color:var(--dim)}
+.pl{display:flex;align-items:center;gap:10px;min-width:0}
+.pn{min-width:0;display:flex;flex-direction:column}
+.pn b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.lb-row .c{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;color:#c8cfe6}
+.lb-row .c-k,.lb-row .c-v,.lb-row .c-gw,.lb-row .c-gl,.lb-row .c-wr,.lb-cols .c-k,.lb-cols .c-v,.lb-cols .c-gw,.lb-cols .c-gl,.lb-cols .c-wr{display:none}
+.c-d.pos{color:var(--lime)!important}.c-d.neg{color:#ff6aa8!important}
+.pts{font-family:var(--font-d);font-size:32px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.lb-row.r1 .pts{color:var(--lime);text-shadow:0 0 16px rgba(198,255,0,.5)}
+@media (min-width:720px){
+  :root{--row-h:64px}
+  .lb-cols,.lb-row{grid-template-columns:44px 40px minmax(0,1fr) repeat(6,58px) 74px;padding:0 18px}
+  .lb-row .c-k,.lb-row .c-v,.lb-row .c-gw,.lb-row .c-gl,.lb-row .c-wr,.lb-cols .c-k,.lb-cols .c-v,.lb-cols .c-gw,.lb-cols .c-gl,.lb-cols .c-wr{display:block}
+  .pn small{display:none}
+}
+
+.badges{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:600px){.badges{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1000px){.badges{grid-template-columns:repeat(3,1fr)}}
+.badge{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-b);
+  position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.badge:hover{transform:translateY(-2px);border-color:rgba(198,255,0,.35)}
+.badge::after{content:'';position:absolute;right:-30px;top:-30px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(198,255,0,.18),transparent 70%)}
+.b-ic{font-size:30px;width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.b-tx{min-width:0}
+.b-t{font-family:var(--font-d);font-size:20px;letter-spacing:1px;line-height:1}
+.b-h{font-weight:800;color:var(--lime);font-size:15px;margin-top:3px}
+.b-d{font-size:12.5px;color:var(--muted);margin-top:1px}
+.badge.locked{opacity:.5}
+.badge.locked .b-ic{filter:grayscale(1)}
+.badge.locked .b-h{color:var(--muted);font-weight:600}
+.badge.locked::after{display:none}
+
+/* =====================================================================
+   6. STATISTIK
+   ===================================================================== */
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media (min-width:760px){.facts{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:1040px){.facts{grid-template-columns:repeat(6,1fr)}}
+.fact{padding:14px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-b);min-width:0}
+.fact .eyebrow{font-size:10px}
+.fact b{display:block;font-family:var(--font-d);font-weight:400;font-size:36px;line-height:1;margin-top:6px;color:#fff}
+.fact small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fact:first-child b{color:var(--lime)}
+.stats-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:900px){.stats-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .ln{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:opacity .25s,stroke-width .25s;
+  stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.chart .pt{transition:opacity .25s}
+@keyframes draw{from{stroke-dashoffset:1}}
+.chart.hl .ln,.chart.hl .pt{opacity:.1}
+.chart.hl .ln.on{opacity:1;stroke-width:4.5;filter:drop-shadow(0 0 6px currentColor)}
+.chart.hl .pt.on{opacity:1}
+.axis text{fill:#6c7494;font-size:11px;font-family:var(--font-b)}
+.axis line{stroke:rgba(255,255,255,.07)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.legend button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);font-size:12.5px;font-weight:600;transition:.2s}
+.legend button i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.legend button.on{border-color:var(--c);background:rgba(255,255,255,.1)}
+.empty{padding:30px 10px;text-align:center;color:var(--muted);font-size:14px}
+.hm{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(6,minmax(0,1fr));gap:4px;font-size:13px}
+.hm .h{font-size:10.5px;font-weight:800;color:var(--dim);letter-spacing:.08em;text-align:center;padding:4px 0}
+.hm .h:first-child{text-align:left}
+.hm .n{font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.hm .n i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.hm-c{min-width:0;overflow:hidden;height:34px;border-radius:9px;display:grid;place-items:center;font-family:var(--font-d);font-size:20px;background:rgba(255,255,255,.04);color:var(--dim)}
+.hm-c.w{background:rgba(198,255,0,calc(.12 + var(--a) * .55));color:#0b1200}
+.hm-c.l{background:rgba(255,46,136,calc(.1 + var(--a) * .4));color:#fff}
+.hm-c.p{font-family:var(--font-b);font-size:9px;letter-spacing:-.02em;font-weight:700;background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 6px,transparent 6px 12px)}
+.hm-c.t{background:none;color:var(--lime);font-size:22px}
+.hm-legend{display:flex;gap:14px;margin-top:10px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.hm-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+
+/* =====================================================================
+   7. INDSTILLINGER
+   ===================================================================== */
+.set-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:900px){.set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.field{display:block;margin-bottom:14px}
+.field>span{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+.inp{width:100%;height:48px;padding:0 14px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+  outline:none;transition:border-color .2s,box-shadow .2s;font-size:16px}
+.inp:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,255,0,.15)}
+.players-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pin{min-width:0;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 8px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.pin:focus-within{border-color:var(--lime)}
+.pin input{flex:1;min-width:0;width:0;height:38px;background:none;border:0;outline:none;font-weight:600;font-size:15px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-weight:600;font-size:14px;cursor:pointer}
+.toggle small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.toggle input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:.25s;flex:none}
+.toggle input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s cubic-bezier(.3,.8,.3,1.3)}
+.toggle input:checked{background:var(--lime)}
+.toggle input:checked::after{transform:translateX(20px);background:#0a0f00}
+.btn-stack{display:grid;gap:10px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row .btn{flex:1}
+.danger-card{border-color:rgba(255,46,136,.28)}
+.muted{color:var(--muted);font-size:13.5px}
+.muted p+p{margin-top:8px}
+.muted b{color:var(--text)}
+
+/* =====================================================================
+   8. MODALER
+   ===================================================================== */
+.modal-wrap{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,3,9,.62);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .22s ease}
+.modal-wrap.closing{animation:fadeOut .2s ease forwards}
+.modal-wrap.closing .modal{animation:sheetDown .2s ease forwards}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes sheetDown{to{transform:translateY(40%)}}
+.modal{position:relative;width:100%;max-width:540px;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+  background:linear-gradient(180deg,#131c38,#090e1f);border:1px solid rgba(255,255,255,.1);border-bottom:0;border-radius:26px 26px 0 0;
+  padding:16px 18px calc(22px + var(--safe-b));box-shadow:0 -20px 60px -10px rgba(0,0,0,.8);animation:sheetUp .36s cubic-bezier(.2,.9,.3,1.05)}
+@media (min-width:640px){
+  .modal-wrap{align-items:center;padding:20px}
+  .modal{border-radius:26px;border-bottom:1px solid rgba(255,255,255,.1);animation:popIn .3s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes popIn{from{opacity:0;transform:scale(.92)}}
+  .modal .grab{display:none}
+}
+.grab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin:0 auto 10px}
+.modal-x{position:absolute;right:12px;top:12px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:15px;color:var(--muted);z-index:2}
+.modal-x:hover{color:#fff;background:rgba(255,255,255,.14)}
+.modal-title{font-family:var(--font-d);font-weight:400;font-size:30px;letter-spacing:1px;line-height:1;margin:4px 0 14px;padding-right:40px}
+.modal-text{color:#c3c9de;margin-bottom:18px;font-size:15px}
+.sm-actions{display:grid;gap:10px;margin-top:16px}
+.sm-actions.row{grid-template-columns:1fr 1fr}
+.hint{text-align:center;color:var(--dim);font-size:12px;margin-top:12px}
+
+/* Resultat-indtastning */
+.score-team{padding:14px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:border-color .25s,box-shadow .25s,background .25s}
+.score-team.leading{border-color:rgba(198,255,0,.35)}
+.score-team.winner{border-color:var(--lime);background:rgba(198,255,0,.07);box-shadow:0 0 34px -10px rgba(198,255,0,.7)}
+.st-names{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:700;font-size:16px;margin-bottom:10px}
+.st-names span{display:inline-flex;align-items:center;gap:7px}
+.st-ctrl{display:grid;grid-template-columns:76px 1fr 76px;align-items:center;gap:8px}
+.pm{height:76px;border-radius:22px;font-size:42px;font-weight:600;line-height:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+  transition:transform .1s,background .2s;touch-action:manipulation;display:grid;place-items:center}
+.pm:active{transform:scale(.9)}
+.pm.plus{background:var(--lime);color:#0a0f00;border:0;box-shadow:0 10px 26px -8px rgba(198,255,0,.75)}
+.pm:disabled{opacity:.25}
+.st-score{font-family:var(--font-d);font-size:92px;line-height:.9;text-align:center;font-variant-numeric:tabular-nums}
+.score-team.winner .st-score{color:var(--lime);text-shadow:0 0 30px rgba(198,255,0,.6)}
+.st-score.bump{animation:bump .25s ease}
+@keyframes bump{40%{transform:scale(1.22)}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.score-vs{font-family:var(--font-d);text-align:center;color:var(--dim);font-size:20px;letter-spacing:3px;margin:6px 0}
+.valid-msg{margin-top:14px;min-height:48px;display:flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:14px;font-weight:600;font-size:14px;text-align:center;transition:.2s}
+.valid-msg.ok{background:rgba(198,255,0,.12);color:var(--lime);border:1px solid rgba(198,255,0,.3)}
+.valid-msg.err{background:rgba(255,255,255,.04);color:#c3c9de;border:1px solid rgba(255,255,255,.08)}
+.valid-msg.bad{background:rgba(255,46,136,.1);color:#ff8fbd;border:1px solid rgba(255,46,136,.3)}
+
+/* Spillerprofil */
+.prof-head{display:flex;align-items:center;gap:16px;margin:6px 0 16px;padding-right:40px}
+.prof-name{font-family:var(--font-d);font-weight:400;font-size:42px;line-height:.95;letter-spacing:1px}
+.prof-pts{color:var(--muted);font-size:14px}
+.prof-pts b{color:var(--lime);font-size:18px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.tile{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+.tile span{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.tile b{display:block;font-family:var(--font-d);font-weight:400;font-size:28px;line-height:1.05}
+.prof-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.pbadge{padding:6px 11px;border-radius:999px;background:rgba(198,255,0,.1);border:1px solid rgba(198,255,0,.3);color:var(--lime);font-weight:700;font-size:12.5px}
+.mini-title{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.pr-list{display:grid;gap:6px}
+.pr-row{display:grid;grid-template-columns:34px 1fr auto 34px;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;border-radius:14px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.pr-row.rest{grid-template-columns:34px 1fr;color:var(--muted);background:none;border-style:dashed}
+.pr{font-family:var(--font-d);font-size:20px;color:var(--blue)}
+.pr-mid{min-width:0;display:flex;flex-direction:column}
+.pr-mid b{color:#fff}
+.pr-partner{font-size:14px;font-weight:500}
+.pr-opp{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-opp i{font-style:normal}
+.pr-score{font-family:var(--font-d);font-size:26px}
+.res-chip{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:12px;justify-self:end}
+.res-chip.win{background:var(--lime);color:#0a0f00}
+.res-chip.loss{background:rgba(255,46,136,.18);color:#ff74ad}
+.res-chip.live{background:var(--pink);color:#fff;font-size:8.5px;width:34px}
+.res-chip.todo{background:rgba(255,255,255,.06);color:var(--dim)}
+.spark svg{width:100%;height:auto;display:block}
+
+/* Del-billede */
+.share-img{width:100%;border-radius:16px;display:block;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -20px rgba(0,0,0,.9)}
+.share-loading{aspect-ratio:4/5;display:grid;place-items:center;color:var(--muted);border-radius:16px;background:rgba(255,255,255,.04)}
+textarea.inp{height:150px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical}
+.test-list{max-height:46vh;overflow:auto;font-size:13px;display:grid;gap:3px;margin-top:10px}
+.test-list div{padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.03)}
+.test-list .f{background:rgba(255,46,136,.15);color:#ff8fbd}
+.test-sum{font-family:var(--font-d);font-size:28px}
+.test-sum.ok{color:var(--lime)}.test-sum.bad{color:var(--pink)}
+
+/* =====================================================================
+   9. FEJRING & KONFETTI
+   ===================================================================== */
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:500}
+.celebrate{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:24px;text-align:center;overflow:auto;
+  background:radial-gradient(circle at 50% 38%,rgba(198,255,0,.24),rgba(255,213,74,.06) 35%,transparent 70%),rgba(3,5,12,.97);animation:fadeIn .5s}
+.celebrate::before{content:'';position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 0 10deg,rgba(198,255,0,.06) 10deg 20deg);
+  animation:spin 40s linear infinite;pointer-events:none}
+.cel-inner{position:relative;max-width:640px}
+.cel-trophy{font-size:96px;line-height:1;animation:trophy 1s cubic-bezier(.2,.9,.3,1.4) both,bob 3s 1s ease-in-out infinite;filter:drop-shadow(0 0 40px rgba(255,213,74,.7))}
+@keyframes trophy{from{transform:scale(0) rotate(-30deg)}}
+.cel-name{font-family:var(--font-d);font-size:clamp(64px,17vw,150px);line-height:.9;color:var(--lime);margin:10px 0;letter-spacing:2px;
+  text-shadow:0 0 40px rgba(198,255,0,.7),0 0 90px rgba(198,255,0,.35);animation:popName .8s .3s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes popName{from{opacity:0;transform:scale(.6)}}
+.cel-stats{font-size:16px;color:#d4dbf0;font-weight:600}
+.cel-podium{display:flex;justify-content:center;gap:12px;margin:26px 0;flex-wrap:wrap}
+.cp{padding:12px 18px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);min-width:130px}
+.cp span{font-size:26px;display:block}
+.cp b{display:block;font-size:17px}
+.cp small{color:var(--muted)}
+.cel-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* =====================================================================
+   10. TV-/STORSKÆRMSTILSTAND
+   ===================================================================== */
+.tv{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;gap:2.2vh;padding:2.6vh 3vw 2vh;overflow:hidden;
+  background:radial-gradient(60vmax 60vmax at 100% 0%,rgba(198,255,0,.12),transparent 60%),radial-gradient(60vmax 60vmax at 0% 100%,rgba(0,209,255,.1),transparent 60%),#03050c}
+.tv.hidden{display:none}
+.tv-top{display:flex;align-items:center;gap:2vw}
+.tv-brand{display:flex;align-items:center;gap:1.2vw;min-width:0}
+.tv-brand .logo{width:6vh;height:6vh;border-radius:1.6vh}
+.tv-brand .logo svg{width:4.4vh;height:4.4vh}
+.tv-title{font-family:var(--font-d);font-size:clamp(26px,5.4vh,72px);line-height:.9;color:var(--lime);text-shadow:0 0 30px rgba(198,255,0,.5);white-space:nowrap}
+.tv-sub{color:var(--muted);font-size:clamp(12px,1.9vh,24px);font-weight:600}
+.tv-dots{margin:0 auto;display:flex;gap:.6vw}
+.tv-dots button{padding:.8vh 1.4vw;border-radius:999px;font-weight:700;font-size:clamp(11px,1.7vh,22px);color:var(--muted);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.tv-dots button.on{background:var(--lime);color:#0a0f00}
+.tv-right{display:flex;align-items:center;gap:1.6vw}
+.tv-timer{font-family:var(--font-d);font-size:clamp(26px,6.2vh,86px);line-height:1;font-variant-numeric:tabular-nums;padding:.4vh 1.2vw;border-radius:1.4vh;background:rgba(255,255,255,.05)}
+.tv-timer.running{color:var(--lime)}.tv-timer.warn,.tv-timer.expired{color:var(--pink)}
+.tv-timer.expired{animation:flash 1s infinite}
+.tv-clock{font-family:var(--font-d);font-size:clamp(20px,4.2vh,56px);color:var(--muted);font-variant-numeric:tabular-nums}
+.tv-x{width:5vh;height:5vh;min-width:34px;min-height:34px;border-radius:50%;background:rgba(255,255,255,.07);color:var(--muted);font-size:2vh}
+.tv-body{flex:1;min-height:0;display:flex}
+.tv-slide{flex:1;min-height:0;display:grid;gap:2.4vw;animation:tvIn .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes tvIn{from{transform:translateX(3vw) scale(.985)}}
+.tv-standings{grid-template-columns:1fr 1.55fr}
+.tv-leader{display:flex;flex-direction:column;gap:2vh;min-height:0}
+.tv-first{flex:1.4;border-radius:3vh;padding:3vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  background:linear-gradient(160deg,rgba(255,213,74,.22),rgba(198,255,0,.06));border:1px solid rgba(255,213,74,.5);box-shadow:0 0 80px -20px rgba(255,213,74,.5)}
+.tv-first .crown{font-size:7vh;line-height:1}
+.tv-first .nm{font-family:var(--font-d);font-size:clamp(40px,10vh,150px);line-height:.9;color:#fff}
+.tv-first .pt{font-family:var(--font-d);font-size:clamp(24px,5.5vh,80px);color:var(--gold)}
+.tv-23{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2vh}
+.tv-23>div{border-radius:2.4vh;padding:2vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.tv-23 .md{font-size:4.5vh;line-height:1}
+.tv-23 .nm{font-family:var(--font-d);font-size:clamp(22px,5vh,70px);line-height:1}
+.tv-23 .pt{font-family:var(--font-d);font-size:clamp(16px,3.4vh,48px);color:var(--muted)}
+.tv-list{display:flex;flex-direction:column;gap:.7vh;min-height:0}
+.tv-row,.tv-head{display:grid;grid-template-columns:6vh minmax(0,1fr) 8vh 8vh 10vh 12vh;align-items:center;gap:1vw;padding:0 1.6vw}
+.tv-head{font-size:clamp(10px,1.5vh,20px);font-weight:800;letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.tv-head span:nth-child(n+3),.tv-row span:nth-child(n+3){text-align:right}
+.tv-row{flex:1;min-height:0;border-radius:1.4vh;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);font-size:clamp(14px,2.7vh,38px);font-weight:600}
+.tv-row .r{font-family:var(--font-d);font-size:1.3em;color:var(--muted)}
+.tv-row .n{display:flex;align-items:center;gap:1vw;white-space:nowrap;overflow:hidden;font-weight:700}
+.tv-row .n .av{width:4.2vh;height:4.2vh;font-size:1.5vh}
+.tv-row .p{font-family:var(--font-d);font-size:1.5em;color:#fff}
+.tv-row.r1{background:linear-gradient(90deg,rgba(255,213,74,.2),rgba(255,255,255,.04));border-color:rgba(255,213,74,.4)}
+.tv-row.r1 .r{color:var(--gold)}.tv-row.r2 .r{color:var(--silver)}.tv-row.r3 .r{color:var(--bronze)}
+.tv-row.r1 .p{color:var(--lime)}
+.tv-row .d.pos{color:var(--lime)}.tv-row .d.neg{color:#ff6aa8}
+.tv-matches{grid-template-rows:auto 1fr auto auto;gap:2.4vh}
+.tv-sec{font-family:var(--font-d);font-size:clamp(28px,6vh,90px);line-height:1;display:flex;align-items:center;gap:1.4vw}
+.tv-sec .chip{font-family:var(--font-b);font-size:clamp(11px,1.8vh,24px);padding:.8vh 1.2vw}
+.tv-courts{display:grid;grid-template-columns:1fr 1fr;gap:2.4vw;min-height:0}
+.tv-court{border-radius:3vh;padding:3vh 2.4vw;display:flex;flex-direction:column;justify-content:center;gap:1.6vh;background:var(--glass);border:1px solid var(--glass-b)}
+.tv-court.live{border-color:var(--pink);box-shadow:0 0 60px -20px var(--pink)}
+.tv-court.done{border-color:rgba(198,255,0,.5)}
+.tv-court .cl{font-family:var(--font-d);color:var(--blue);font-size:clamp(18px,3.6vh,50px);letter-spacing:.2vw;display:flex;justify-content:space-between;align-items:center}
+.tv-court .tm{display:flex;justify-content:space-between;align-items:center;gap:1vw;font-size:clamp(18px,4.4vh,64px);font-weight:800;line-height:1.1}
+.tv-court .tm b{font-family:var(--font-d);font-weight:400;font-size:1.6em;color:var(--muted)}
+.tv-court .tm.win b{color:var(--lime)}
+.tv-court .tm.lose{opacity:.5}
+.tv-court .vs{font-family:var(--font-d);color:var(--dim);font-size:clamp(14px,2.6vh,36px);letter-spacing:.3vw}
+.tv-restline{font-size:clamp(14px,2.6vh,36px);color:var(--muted)}
+.tv-restline b{color:#fff}
+.tv-next{border-radius:2vh;padding:1.8vh 2vw;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);font-size:clamp(12px,2.2vh,30px);color:#c3c9de}
+.tv-next .eyebrow{font-size:clamp(10px,1.5vh,20px);margin-bottom:.6vh}
+.tv-next b{color:#fff}
+.tv-badges{grid-template-columns:repeat(auto-fit,minmax(min(30vw,420px),1fr));align-content:center}
+.tv-badges .badge{padding:2.4vh 1.6vw;gap:1.4vw}
+.tv-badges .b-ic{width:9vh;height:9vh;font-size:5vh;border-radius:2vh}
+.tv-badges .b-t{font-size:clamp(18px,3.4vh,48px)}
+.tv-badges .b-h{font-size:clamp(14px,2.6vh,36px)}
+.tv-badges .b-d{font-size:clamp(11px,1.8vh,24px)}
+.tv-win{grid-template-columns:1fr;place-items:center;text-align:center}
+.tv-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+.tv-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--lime));animation:tvbar linear forwards}
+@keyframes tvbar{from{width:0}to{width:100%}}
+@media (orientation:portrait){
+  .tv-standings{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .tv-leader{flex-direction:row}.tv-first{flex:1.2}.tv-23{grid-template-columns:1fr}
+  .tv-courts{grid-template-columns:1fr}
+}
+
+/* =====================================================================
+   11. LIVE-SYNC, LIVE-TICKER & INSTALLATION
+   ===================================================================== */
+.logo{position:relative;cursor:pointer}
+.sdot{position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;border:2.5px solid #05070f;background:var(--dim)}
+.sdot.online{background:#2EF27A;box-shadow:0 0 10px #2EF27A;animation:pulse 2s infinite;color:#2EF27A}
+.sdot.connecting{background:#FFD54A}
+.sdot.offline{background:#FF9F1C}
+.sdot.error{background:var(--pink)}
+.sub{overflow:hidden;text-overflow:ellipsis}
+#syncPill .sp-off{color:#FF9F1C;font-weight:700}
+.sd{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;background:var(--dim)}
+.sd.online{background:#2EF27A;box-shadow:0 0 12px #2EF27A}
+.sd.connecting{background:#FFD54A}.sd.offline{background:#FF9F1C}.sd.error{background:var(--pink)}
+.sync-card{border-color:rgba(46,242,122,.25)}
+.sync-status{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.sync-status b{display:block;font-size:14px}
+.sync-status small{color:var(--muted);font-size:12px}
+.sync-status.error{border-color:rgba(255,46,136,.4)}
+.cup-code{padding:12px 14px;border-radius:14px;background:rgba(198,255,0,.06);border:1px dashed rgba(198,255,0,.35);margin-bottom:12px}
+.cup-code b{display:block;font-family:var(--font-d);font-weight:400;font-size:26px;letter-spacing:1px;color:var(--lime);word-break:break-all}
+.or{text-align:center;color:var(--dim);font-size:12px;margin:14px 0 10px;display:flex;align-items:center;gap:10px}
+.or::before,.or::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.08)}
+.join-row{display:flex;gap:8px}
+.join-row .inp{flex:1;min-width:0}
+.link-btn{display:block;margin:14px auto 0;color:var(--blue);font-weight:600;font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+.warn{margin-top:12px;font-size:12.5px;color:#FFB86B}
+.guide{padding-left:20px;display:grid;gap:10px;color:#c3c9de;font-size:14.5px;margin-bottom:14px}
+.guide b{color:#fff}
+.guide code,.muted code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px;font-size:12.5px;word-break:break-all}
+pre.rules{background:#05070f;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;font-size:12px;line-height:1.45;overflow:auto;color:var(--lime);margin-bottom:10px}
+.install-banner{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;margin-bottom:14px;border-color:rgba(0,209,255,.35);background:linear-gradient(110deg,rgba(0,209,255,.12),rgba(255,255,255,.02))}
+.ib-ic{font-size:26px}
+.ib-tx{flex:1;min-width:0}
+.ib-tx b{display:block;font-size:14px}
+.ib-tx small{display:block;color:var(--muted);font-size:12px}
+.ib-x{width:32px;height:32px;border-radius:50%;color:var(--muted);flex:none}
+.live-ticker{display:grid;gap:10px;margin-bottom:14px}
+.live-ticker:empty{display:none}
+.ticker{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px 12px;width:100%;padding:10px 14px 12px;border-radius:18px;text-align:left;
+  background:linear-gradient(100deg,rgba(255,46,136,.2),rgba(255,46,136,.04));border:1px solid rgba(255,46,136,.5);box-shadow:0 10px 40px -18px rgba(255,46,136,.8)}
+.tk-head{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.tk-live{display:inline-flex;align-items:center;gap:6px;background:var(--pink);color:#fff;padding:3px 9px;border-radius:999px}
+.tk-court{color:var(--blue)}
+.tk-t{font-weight:700;font-size:14px;line-height:1.25}
+.tk-t i{font-style:normal;color:var(--dim)}
+.tk-t.r{text-align:right}
+.tk-s{font-family:var(--font-d);font-weight:400;font-size:40px;line-height:1;white-space:nowrap}
+.tk-s i{font-style:normal;color:var(--dim);margin:0 4px}
+.match.changed{animation:changed 1.8s ease}
+@keyframes changed{0%,35%{box-shadow:0 0 0 2px var(--lime),0 0 34px -4px var(--lime)}}
+.score-modal.is-live{border-top:3px solid var(--pink)}
+.live-strip{display:none;align-items:center;justify-content:center;gap:8px;margin:-4px 0 12px;padding:8px;border-radius:12px;background:rgba(255,46,136,.14);color:#ff8fbd;font-weight:700;font-size:13px}
+.score-modal.is-live .live-strip{display:flex}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg-fx" aria-hidden="true"></div>
+
+<!-- ===================== HEADER ===================== -->
+<header class="top">
+  <div class="brand">
+    <div class="logo" id="logoBtn" title="Live-sync status"><i class="sdot" id="syncDot" hidden></i>
+      <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#C6FF00"/><path d="M9 10c7 5 7 15 0 20M31 10c-7 5-7 15 0 20" stroke="#05070f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <div class="brand-tx">
+      <h1 id="tName" title="Klik for at omdøbe turneringen">PADEL CUP 2026</h1>
+      <div class="sub"><span id="tSub">10 spillere · 2 baner · 5 runder</span><span id="syncPill"></span></div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" data-action="share" title="Del leaderboard som billede" aria-label="Del">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v14"/></svg>
+    </button>
+    <button class="icon-btn" data-action="tv" title="TV-/storskærmstilstand" aria-label="TV-tilstand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    </button>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<!-- ===================== NAVIGATION ===================== -->
+<nav class="nav" id="nav" aria-label="Hovedmenu">
+  <button data-tab="matches" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 12h18M12 3v18"/></svg><span>Kampe</span>
+  </button>
+  <button data-tab="leaderboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11"/></svg><span>Leaderboard</span>
+  </button>
+  <button data-tab="stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 17V11M11 17V5M16 17v-4M21 17V8"/></svg><span>Statistik</span>
+  </button>
+  <button data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Indstillinger</span>
+  </button>
+</nav>
+
+<main>
+  <!-- ===================== KAMPE ===================== -->
+  <section class="view active" id="view-matches">
+    <div class="install-banner glass" id="installBanner" hidden>
+      <span class="ib-ic">📲</span>
+      <div class="ib-tx"><b>Få Padel Cup som app</b><small>Læg den på hjemmeskærmen – åbner i fuld skærm</small></div>
+      <button class="btn primary sm" data-action="install">Installér</button>
+      <button class="ib-x" data-action="dismiss-install" aria-label="Skjul">✕</button>
+    </div>
+    <div class="live-ticker" id="liveTicker"></div>
+    <div class="timer glass" id="timerCard">
+      <div class="timer-info">
+        <div class="eyebrow">Rundetimer · <span id="timerRound">Runde 1</span></div>
+        <div class="timer-digits" id="timerDigits">25:00</div>
+      </div>
+      <div class="timer-ctrls">
+        <button class="rbtn" id="tReset" title="Nulstil timer" aria-label="Nulstil timer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button class="rbtn main" id="tToggle" aria-label="Start timer"></button>
+        <button class="rbtn" id="tAdd" title="Læg 1 minut til" aria-label="Plus et minut">+1</button>
+      </div>
+      <div class="timer-bar"><i id="timerBar"></i></div>
+    </div>
+    <div class="finished-banner glass" id="finishedBanner" hidden>
+      <div class="fb-ic">🏆</div>
+      <div style="flex:1"><b>Turneringen er slut!</b><span class="muted">Alle kampe er spillet.</span></div>
+      <button class="btn primary sm" data-action="celebrate">Se vinderen</button>
+    </div>
+    <div class="sec-row"><h2 class="sec-title">Spilleplan</h2><span class="chip" id="matchesCount">0/10 spillet</span></div>
+    <div class="rounds" id="rounds"></div>
+  </section>
+
+  <!-- ===================== LEADERBOARD ===================== -->
+  <section class="view" id="view-leaderboard">
+    <div class="sec-row">
+      <h2 class="sec-title">Leaderboard</h2>
+      <div class="lb-actions">
+        <button class="btn ghost sm" data-action="share">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v14"/></svg>Del
+        </button>
+        <button class="btn ghost sm" data-action="tv">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>TV
+        </button>
+      </div>
+    </div>
+    <div class="lb-status" id="lbStatus"></div>
+    <div class="podium" id="podium"></div>
+    <div class="lb glass">
+      <div class="lb-cols">
+        <span>#</span><span></span><span>Spiller</span>
+        <span class="c-k" title="Kampe spillet">K</span><span class="c-v" title="Kampe vundet">V</span>
+        <span class="c-gw" title="Vundne partier">P+</span><span class="c-gl" title="Tabte partier">P−</span>
+        <span class="c-d" title="Partidifference">+/−</span><span class="c-wr" title="Win-rate">Win%</span><span>Point</span>
+      </div>
+      <div class="lb-rows" id="lbRows"></div>
+    </div>
+    <p class="muted" style="margin:10px 4px 26px;font-size:12px">Point = vundne partier. Ved lighed: 1) færrest tabte partier, 2) flest vundne kampe. Pilene viser bevægelse siden forrige runde. Tryk på en spiller for profil.</p>
+    <h2 class="sec-title">Titler &amp; badges</h2>
+    <div class="badges" id="badges"></div>
+  </section>
+
+  <!-- ===================== STATISTIK ===================== -->
+  <section class="view" id="view-stats">
+    <h2 class="sec-title">Statistik</h2>
+    <div class="facts" id="facts"></div>
+    <div class="stats-grid">
+      <div class="glass card-pad">
+        <h3 class="card-title">Point gennem turneringen <small>Tryk på en spiller for at fremhæve</small></h3>
+        <div class="chart" id="lineChart"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="stats-grid two">
+        <div class="glass card-pad">
+          <h3 class="card-title">Point pr. runde</h3>
+          <div id="heatmap"></div>
+        </div>
+        <div class="glass card-pad">
+          <h3 class="card-title">Partidifference</h3>
+          <div class="chart" id="diffChart"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== INDSTILLINGER ===================== -->
+  <section class="view" id="view-settings">
+    <h2 class="sec-title">Indstillinger</h2>
+    <div class="set-grid">
+      <div class="glass card-pad sync-card" id="syncCard"></div>
+      <div class="glass card-pad" id="appCard"></div>
+      <div class="glass card-pad">
+        <h3 class="card-title">Turnering</h3>
+        <label class="field"><span>Turneringsnavn</span><input class="inp" id="setName" maxlength="40" autocomplete="off"></label>
+        <label class="field"><span>Rundetid (minutter)</span><input class="inp" id="setMinutes" type="number" min="1" max="180" inputmode="numeric"></label>
+        <label class="toggle"><span>Lyd når tiden er gået<small>Bip-signal fra telefonen</small></span><input type="checkbox" id="setSound"></label>
+        <label class="toggle"><span>Vibration<small>Ved knaptryk og når tiden er gået</small></span><input type="checkbox" id="setVibrate"></label>
+      </div>
+      <div class="glass card-pad">
+        <h3 class="card-title">Spillere <small>Navne gemmes automatisk</small></h3>
+        <div class="players-in" id="playerInputs"></div>
+      </div>
+      <div class="glass card-pad">
+        <h3 class="card-title">Del &amp; storskærm</h3>
+        <div class="btn-stack">
+          <button class="btn primary block" data-action="share">📸 Del leaderboard som billede</button>
+          <button class="btn ghost block" data-action="copytext">📋 Kopiér stillingen som tekst</button>
+          <button class="btn blue block" data-action="tv">📺 Start TV-/storskærmstilstand</button>
+          <button class="btn ghost block" data-action="celebrate" id="btnCelebrate" hidden>🏆 Vis vinderskærm</button>
+        </div>
+      </div>
+      <div class="glass card-pad">
+        <h3 class="card-title">Backup &amp; deling mellem telefoner</h3>
+        <p class="muted" style="margin-bottom:12px">Data gemmes kun i denne browser. Eksportér en backup eller send filen til en anden telefon og importér den der.</p>
+        <div class="btn-row">
+          <button class="btn ghost" data-action="export">⬇️ Eksportér JSON</button>
+          <button class="btn ghost" data-action="import">⬆️ Importér JSON</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="glass card-pad danger-card">
+        <h3 class="card-title">Nulstil</h3>
+        <div class="btn-row">
+          <button class="btn danger" data-action="reset-results">Slet alle resultater</button>
+          <button class="btn danger" data-action="reset-all">Nulstil alt</button>
+        </div>
+      </div>
+      <div class="glass card-pad">
+        <h3 class="card-title">Sådan virker det</h3>
+        <div class="muted">
+          <p>Hver kamp er ét sæt til 6 partier (6-0 til 6-4, 7-5 eller 7-6 ved tiebreak). Hver spiller får <b>point = antal partier han selv har vundet</b>.</p>
+          <p>Tryk <b>Start live-tælling</b> i en kamp, så sendes hvert parti med det samme til alle telefoner – og appen kan kåre ægte <b>Comeback Kings</b>.</p>
+          <p>TV-tilstand kan også åbnes direkte med <b>#tv</b> bag på adressen.</p>
+        </div>
+        <button class="btn ghost sm" style="margin-top:12px" data-action="selftest">🧪 Kør selvtest af pointlogikken</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modalRoot"></div>
+<div id="tv" class="tv hidden" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="toast" role="status"></div>
+<noscript><p style="padding:20px;text-align:center">Denne side kræver JavaScript.</p></noscript>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   0. LIVE-SYNC OPSÆTNING
+   Indsæt din Firebase Realtime Database-URL herunder, så ALLE der åbner
+   siden automatisk er forbundet til den samme turnering (anbefalet –
+   især til iPhone, hvor hjemmeskærms-appen ikke deler data med Safari).
+   Eksempel: 'https://padel-cup-default-rtdb.europe-west1.firebasedatabase.app'
+   Lad den stå tom for at sætte sync op inde i appen (Indstillinger).
+   ===================================================================== */
+const BUILTIN_SYNC = { db: 'https://padel-25b81-default-rtdb.europe-west1.firebasedatabase.app', cup: 'padel-cup-2026' };
+
+/* =====================================================================
+   1. TURNERINGSDATA & REN LOGIK
+   Alt mellem LOGIC-START og LOGIC-END er DOM-frit og kan testes isoleret
+   (både via knappen "Kør selvtest" og fra kommandolinjen med Node).
+   ===================================================================== */
+/* ==LOGIC-START== */
+const DEFAULT_NAME = 'PADEL CUP 2026';
+const DEFAULT_PLAYERS = ['Marcus','Alexander','Christian','Shawn','Nico','Bertram','Isak','Shilo','Mads','Emil'];
+const N_PLAYERS = DEFAULT_PLAYERS.length;
+const LIVE_MIN_SPAN_MS = 3 * 60 * 1000; // en partilog skal strække sig over ≥3 min for at tælle som "live"
+
+// Spillerindeks: 0 Marcus, 1 Alexander, 2 Christian, 3 Shawn, 4 Nico,
+//                5 Bertram, 6 Isak, 7 Shilo, 8 Mads, 9 Emil
+const SCHEDULE = [
+  { round: 1, matches: [ { id: 'r1c1', court: 1, a: [7, 1], b: [3, 5] }, { id: 'r1c2', court: 2, a: [6, 9], b: [2, 0] } ], rest: [8, 4] },
+  { round: 2, matches: [ { id: 'r2c1', court: 1, a: [6, 1], b: [9, 8] }, { id: 'r2c2', court: 2, a: [3, 4], b: [5, 2] } ], rest: [7, 0] },
+  { round: 3, matches: [ { id: 'r3c1', court: 1, a: [4, 2], b: [1, 9] }, { id: 'r3c2', court: 2, a: [0, 8], b: [7, 5] } ], rest: [3, 6] },
+  { round: 4, matches: [ { id: 'r4c1', court: 1, a: [8, 5], b: [2, 3] }, { id: 'r4c2', court: 2, a: [7, 0], b: [4, 6] } ], rest: [1, 9] },
+  { round: 5, matches: [ { id: 'r5c1', court: 1, a: [7, 6], b: [1, 4] }, { id: 'r5c2', court: 2, a: [8, 3], b: [0, 9] } ], rest: [5, 2] },
+];
+const N_ROUNDS = SCHEDULE.length;
+const ALL_MATCHES = SCHEDULE.flatMap(r => r.matches.map(m => ({ ...m, round: r.round })));
+
+const Logic = {
+  /** Gyldigt sæt: 6-0 … 6-4, 7-5 eller 7-6 (begge veje). */
+  isValidSet(a, b) {
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return false;
+    const hi = Math.max(a, b), lo = Math.min(a, b);
+    return (hi === 6 && lo <= 4) || (hi === 7 && (lo === 5 || lo === 6));
+  },
+
+  /** Menneskelig forklaring af hvorfor en stilling (ikke) er et færdigt sæt. */
+  setStatus(a, b) {
+    if (Logic.isValidSet(a, b)) return { ok: true, msg: '' };
+    const hi = Math.max(a, b), lo = Math.min(a, b);
+    if (hi === 0) return { ok: false, level: 'info', msg: 'Tryk + for at tildele partier' };
+    if (hi < 6) return { ok: false, level: 'info', msg: `Sættet er ikke færdigt – først til 6 (${a}-${b})` };
+    if (hi === 6 && lo === 5) return { ok: false, level: 'info', msg: 'Ved 6-5 spilles der videre til 7-5 eller 7-6' };
+    if (hi === 6 && lo === 6) return { ok: false, level: 'info', msg: '6-6 – der skal spilles tiebreak (ender 7-6)' };
+    if (hi === 7 && lo < 5) return { ok: false, level: 'bad', msg: `7-${lo} er ikke muligt – sættet sluttede ved 6-${lo}` };
+    return { ok: false, level: 'bad', msg: `${a}-${b} er ikke et gyldigt sæt` };
+  },
+
+  /** Et resultat tæller kun, når det er markeret færdigt OG er et gyldigt sæt. */
+  isDone(res) { return !!res && res.done === true && Logic.isValidSet(res.a, res.b); },
+  winnerSide(res) { return res.a > res.b ? 'a' : 'b'; },
+
+  /**
+   * Beregner statistik for alle spillere.
+   * opts.maxRound: medtag kun runder ≤ maxRound (bruges til "siden sidste runde"-pile).
+   */
+  computeStats(results, opts = {}) {
+    const maxRound = opts.maxRound ?? Infinity;
+    const stats = Array.from({ length: N_PLAYERS }, (_, id) => ({
+      id, played: 0, won: 0, lost: 0, gw: 0, gl: 0, diff: 0, winRate: 0,
+      closeLosses: 0, bagels: 0, tightWins: 0, bounceBacks: 0, streak: 0, bestStreak: 0,
+      perRound: new Array(N_ROUNDS).fill(null),     // partier vundet i runden | 'P' (pause) | null (ikke spillet)
+      perRoundWin: new Array(N_ROUNDS).fill(null),  // true/false/null
+      cumulative: [], seq: [],
+    }));
+    for (const r of SCHEDULE) {
+      if (r.round > maxRound) break;
+      for (const pid of r.rest) stats[pid].perRound[r.round - 1] = 'P';
+      for (const m of r.matches) {
+        const res = results[m.id];
+        if (!Logic.isDone(res)) continue;
+        for (const side of ['a', 'b']) {
+          const gw = side === 'a' ? res.a : res.b;
+          const gl = side === 'a' ? res.b : res.a;
+          const win = gw > gl;
+          for (const pid of m[side]) {
+            const s = stats[pid];
+            s.played++; s.gw += gw; s.gl += gl;
+            if (win) s.won++; else s.lost++;
+            if (!win && gl - gw <= 2) s.closeLosses++;        // tabt med 1-2 partier
+            if (win && gl === 0) s.bagels++;                  // vundet 6-0
+            if (win && gw === 7) s.tightWins++;               // vundet 7-5 / 7-6
+            if (win && s.seq.length && s.seq[s.seq.length - 1] === false) s.bounceBacks++;
+            s.seq.push(win);
+            s.perRound[r.round - 1] = gw;
+            s.perRoundWin[r.round - 1] = win;
+          }
+        }
+      }
+    }
+    for (const s of stats) {
+      s.diff = s.gw - s.gl;
+      s.winRate = s.played ? s.won / s.played : 0;
+      let cur = 0, best = 0;
+      for (const w of s.seq) { cur = w ? cur + 1 : 0; best = Math.max(best, cur); }
+      s.streak = cur; s.bestStreak = best;
+      let c = 0;
+      s.cumulative = s.perRound.map(v => (typeof v === 'number' ? (c += v) : c));
+    }
+    return stats;
+  },
+
+  /** Sortering: 1) flest vundne partier, 2) færrest tabte partier, 3) flest vundne kampe. */
+  compare(x, y) { return (y.gw - x.gw) || (x.gl - y.gl) || (y.won - x.won); },
+
+  /** Returnerer sorteret kopi med .rank (delt placering ved fuld lighed). */
+  standings(stats, names) {
+    const sorted = [...stats].sort((x, y) => Logic.compare(x, y) || String(names[x.id]).localeCompare(String(names[y.id]), 'da'));
+    let rank = 0;
+    sorted.forEach((s, i) => { if (i === 0 || Logic.compare(sorted[i - 1], s) !== 0) rank = i + 1; s.rank = rank; });
+    return sorted;
+  },
+
+  /** Første runde med en manglende kamp (null = alt er spillet). */
+  currentRound(results) {
+    for (const r of SCHEDULE) if (r.matches.some(m => !Logic.isDone(results[m.id]))) return r.round;
+    return null;
+  },
+  /** Højeste runde der har mindst ét færdigt resultat. */
+  latestRound(results) {
+    let l = 0;
+    for (const m of ALL_MATCHES) if (Logic.isDone(results[m.id])) l = Math.max(l, m.round);
+    return l;
+  },
+  doneCount(results) { return ALL_MATCHES.filter(m => Logic.isDone(results[m.id])).length; },
+
+  /** Er partiloggen reelt ført undervejs (ikke bare tastet ind bagefter)? */
+  isLiveLog(res) {
+    if (!res || !Array.isArray(res.log) || !res.log.length || res.log.length !== res.a + res.b) return false;
+    return res.log[res.log.length - 1].ts - res.log[0].ts >= LIVE_MIN_SPAN_MS;
+  },
+  /** Største underskud vinderholdet havde undervejs ifølge loggen. */
+  maxDeficit(res) {
+    const w = Logic.winnerSide(res);
+    let wc = 0, lc = 0, max = 0;
+    for (const e of res.log) { if (e.t === w) wc++; else lc++; max = Math.max(max, lc - wc); }
+    return max;
+  },
+
+  /** Automatisk beregnede titler. holders = spiller-id'er (tom = ikke låst op endnu). */
+  badges(results, stats) {
+    const played = stats.filter(s => s.played > 0);
+    const pick = (fn, dir = 'max', minVal) => {
+      const cand = played.filter(s => minVal === undefined || fn(s) >= minVal);
+      if (!cand.length) return [];
+      const vals = cand.map(s => Math.round(fn(s) * 1000) / 1000);
+      const best = dir === 'min' ? Math.min(...vals) : Math.max(...vals);
+      return cand.filter((s, i) => vals[i] === best).map(s => s.id);
+    };
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const list = [];
+
+    // 🤝 Bedste makker-duo: største sejrsmargin som par
+    let duo = null;
+    for (const m of ALL_MATCHES) {
+      const r = results[m.id];
+      if (!Logic.isDone(r)) continue;
+      const w = Logic.winnerSide(r), d = Math.abs(r.a - r.b);
+      if (!duo || d > duo.d) duo = { ids: m[w].slice(), d, hi: Math.max(r.a, r.b), lo: Math.min(r.a, r.b), round: m.round };
+    }
+    list.push({ key: 'duo', icon: '🤝', title: 'Bedste makker-duo', desc: 'Største sejr som makkerpar', pair: true,
+      holders: duo ? duo.ids : [], detail: duo ? `Vandt ${duo.hi}-${duo.lo} sammen i runde ${duo.round}` : '' });
+
+    // 👑 Comeback King: vandt efter at have været bagud (kræver live-log), ellers "rejste sig efter nederlag"
+    const cb = new Array(N_PLAYERS).fill(0), cbMax = new Array(N_PLAYERS).fill(0);
+    for (const m of ALL_MATCHES) {
+      const r = results[m.id];
+      if (!Logic.isDone(r) || !Logic.isLiveLog(r)) continue;
+      const def = Logic.maxDeficit(r);
+      if (def <= 0) continue;
+      for (const p of m[Logic.winnerSide(r)]) { cb[p]++; cbMax[p] = Math.max(cbMax[p], def); }
+    }
+    let cbH, cbDetail = '';
+    if (cb.some(v => v > 0)) {
+      cbH = pick(s => cb[s.id] * 100 + cbMax[s.id], 'max', 1);
+      const p = cbH[0];
+      cbDetail = `Vendte ${cb[p] > 1 ? cb[p] + ' kampe' : 'kampen'} fra et underskud på ${plural(cbMax[p], 'parti', 'partier')}`;
+    } else {
+      cbH = pick(s => s.bounceBacks, 'max', 1);
+      if (cbH.length) { const n = stats[cbH[0]].bounceBacks; cbDetail = `Rejste sig og vandt lige efter et nederlag${n > 1 ? ` (${n} gange)` : ''}`; }
+    }
+    list.push({ key: 'comeback', icon: '👑', title: 'Comeback King', desc: 'Vandt efter at have været bagud', holders: cbH, detail: cbDetail });
+
+    // 🧱 Muren: færrest tabte partier (pr. kamp, så det er fair midt i turneringen)
+    const wall = pick(s => s.gl / s.played, 'min');
+    list.push({ key: 'wall', icon: '🧱', title: 'Muren', desc: 'Færrest tabte partier', holders: wall,
+      detail: wall.length ? `Kun ${plural(stats[wall[0]].gl, 'tabt parti', 'tabte partier')} på ${plural(stats[wall[0]].played, 'kamp', 'kampe')}` : '' });
+
+    // 🍀 Uheldig: flest nederlag med 1-2 partier
+    const unl = pick(s => s.closeLosses, 'max', 1);
+    list.push({ key: 'unlucky', icon: '🍀', title: 'Uheldig', desc: 'Flest snævre nederlag (1-2 partier)', holders: unl,
+      detail: unl.length ? `${plural(stats[unl[0]].closeLosses, 'snævert nederlag', 'snævre nederlag')} – så tæt på!` : '' });
+
+    // 🔥 On fire: aktuel sejrsstime på mindst 2
+    const fire = pick(s => s.streak, 'max', 2);
+    list.push({ key: 'fire', icon: '🔥', title: 'On fire', desc: 'Flere sejre i træk', holders: fire,
+      detail: fire.length ? `${stats[fire[0]].streak} sejre i træk lige nu` : '' });
+
+    // 🥯 Bagel-bageren: vundet 6-0
+    const bag = pick(s => s.bagels, 'max', 1);
+    list.push({ key: 'bagel', icon: '🥯', title: 'Bagel-bageren', desc: 'Vandt en kamp 6-0', holders: bag,
+      detail: bag.length ? `Serverede ${plural(stats[bag[0]].bagels, 'bagel', 'bagels')} (6-0)` : '' });
+
+    // 🧊 Is i maven: flest sejre 7-5 / 7-6
+    const steel = pick(s => s.tightWins, 'max', 1);
+    list.push({ key: 'steel', icon: '🧊', title: 'Is i maven', desc: 'Flest sejre på 7-5 eller 7-6', holders: steel,
+      detail: steel.length ? `${plural(stats[steel[0]].tightWins, 'nervepirrende sejr', 'nervepirrende sejre')}` : '' });
+
+    return list;
+  },
+
+  /**
+   * Sætter en værdi på en sti som "/results/r1c1" (Firebase-streamens format).
+   * null sletter. Bruges til at holde en lokal kopi af den fælles database.
+   */
+  setAtPath(root, path, val) {
+    const keys = String(path).split('/').filter(Boolean);
+    if (!keys.length) return val === undefined ? null : val;
+    const out = root && typeof root === 'object' ? root : {};
+    let o = out;
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (!o[keys[i]] || typeof o[keys[i]] !== 'object') o[keys[i]] = {};
+      o = o[keys[i]];
+    }
+    const last = keys[keys.length - 1];
+    if (val === null || val === undefined) delete o[last]; else o[last] = val;
+    return out;
+  },
+
+  /** Selvtest – bruges af "Kør selvtest" i appen og af Node-testen. */
+  selfTest() {
+    const out = [];
+    const t = (name, cond) => out.push({ name, ok: !!cond });
+    const R = obj => Object.fromEntries(Object.entries(obj).map(([k, [a, b]]) => [k, { a, b, done: true, log: [] }]));
+    const names = DEFAULT_PLAYERS;
+
+    // --- Validering ---
+    [[6,0],[6,1],[6,2],[6,3],[6,4],[7,5],[7,6]].forEach(([a, b]) => {
+      t(`${a}-${b} er gyldigt`, Logic.isValidSet(a, b));
+      t(`${b}-${a} er gyldigt`, Logic.isValidSet(b, a));
+    });
+    [[0,0],[5,4],[5,5],[6,5],[6,6],[7,4],[7,0],[7,7],[8,6],[-1,6],[6.5,3],[NaN,6]].forEach(([a, b]) =>
+      t(`${a}-${b} afvises`, !Logic.isValidSet(a, b)));
+    t('6-5 giver forklaring', /7-5/.test(Logic.setStatus(6, 5).msg));
+
+    // --- Spilleplan ---
+    for (const r of SCHEDULE) {
+      const all = [...r.matches.flatMap(m => [...m.a, ...m.b]), ...r.rest];
+      t(`Runde ${r.round}: alle 10 spillere præcis én gang`, new Set(all).size === 10 && all.length === 10);
+    }
+    for (let p = 0; p < N_PLAYERS; p++) {
+      const ms = ALL_MATCHES.filter(m => m.a.includes(p) || m.b.includes(p));
+      const partners = ms.map(m => (m.a.includes(p) ? m.a : m.b).find(x => x !== p));
+      const rests = SCHEDULE.filter(r => r.rest.includes(p)).length;
+      t(`${names[p]}: 4 kampe, 1 pause, 4 forskellige makkere`, ms.length === 4 && rests === 1 && new Set(partners).size === 4);
+    }
+
+    // --- Pointberegning ---
+    let st = Logic.computeStats(R({ r1c1: [6, 4] }));
+    t('Vinderne af 6-4 får 6 point hver', st[7].gw === 6 && st[1].gw === 6 && st[7].won === 1);
+    t('Taberne af 6-4 får 4 point og 6 tabte', st[3].gw === 4 && st[5].gw === 4 && st[3].gl === 6 && st[3].lost === 1);
+    t('Spillere uden kamp er urørte', st[0].gw === 0 && st[0].played === 0);
+    t('Live-stilling tæller ikke', Logic.computeStats({ r1c1: { a: 6, b: 4, done: false } })[7].gw === 0);
+    t('Ugyldigt "færdigt" resultat tæller ikke', Logic.computeStats({ r1c1: { a: 6, b: 5, done: true } })[7].gw === 0);
+
+    const FULL = R({ r1c1: [6,4], r1c2: [7,5], r2c1: [2,6], r2c2: [7,6], r3c1: [6,0], r3c2: [3,6], r4c1: [6,1], r4c2: [5,7], r5c1: [6,3], r5c2: [6,2] });
+    st = Logic.computeStats(FULL);
+    t('Fuld turnering: alle har spillet 4 kampe', st.every(s => s.played === 4));
+    const totalGames = ALL_MATCHES.reduce((n, m) => n + FULL[m.id].a + FULL[m.id].b, 0);
+    t('Sum af point = 2 × alle spillede partier', st.reduce((n, s) => n + s.gw, 0) === 2 * totalGames);
+    t('Sum af vundne = sum af tabte partier', st.reduce((n, s) => n + s.gw, 0) === st.reduce((n, s) => n + s.gl, 0));
+    t('20 sejre fordelt (10 kampe × 2)', st.reduce((n, s) => n + s.won, 0) === 20);
+    t('Marcus: 15 vundne / 26 tabte / 0 sejre', st[0].gw === 15 && st[0].gl === 26 && st[0].won === 0);
+    t('Marcus: 2 snævre nederlag (5-7, 5-7)', st[0].closeLosses === 2);
+    t('Shilo: 23 vundne / 17 tabte / 3 sejre', st[7].gw === 23 && st[7].gl === 17 && st[7].won === 3);
+    t('Shilo: aktuel stime 1, bedste stime 2', st[7].streak === 1 && st[7].bestStreak === 2);
+    t('Pause registreres i perRound', st[0].perRound[1] === 'P' && st[7].perRound[1] === 'P');
+    t('Kumulative point slutter på total', st.every(s => s.cumulative[N_ROUNDS - 1] === s.gw));
+
+    // --- Sortering ---
+    const fake = [
+      { id: 0, gw: 20, gl: 10, won: 2 }, { id: 1, gw: 20, gl: 8, won: 2 },
+      { id: 2, gw: 20, gl: 8, won: 3 }, { id: 3, gw: 22, gl: 20, won: 1 }, { id: 4, gw: 20, gl: 10, won: 2 },
+    ];
+    const srt = Logic.standings(fake, ['Zed', 'B', 'C', 'D', 'Anna']);
+    t('Sortering: flest vundne partier først', srt[0].id === 3);
+    t('Sortering: færrest tabte partier ved lighed', srt[2].id === 1 && srt[2].gl === 8 && srt[3].gl === 10);
+    t('Sortering: flest vundne kampe ved lighed', srt[1].id === 2 && srt[2].id === 1);
+    t('Fuld lighed giver delt placering', srt[3].rank === 4 && srt[4].rank === 4);
+    t('Fuld lighed sorteres alfabetisk', srt[3].id === 4 && srt[4].id === 0);
+    const fullSorted = Logic.standings(Logic.computeStats(FULL), names);
+    t('Fuld turnering: ranking er monoton', fullSorted.every((s, i) => i === 0 || Logic.compare(fullSorted[i - 1], s) <= 0));
+
+    // --- Runder ---
+    t('Aktuel runde = 1 ved start', Logic.currentRound({}) === 1);
+    t('Aktuel runde = 2 når runde 1 er spillet', Logic.currentRound(R({ r1c1: [6,4], r1c2: [6,2] })) === 2);
+    t('Ingen aktuel runde når alt er spillet', Logic.currentRound(FULL) === null);
+    t('Antal færdige kampe', Logic.doneCount(FULL) === 10);
+
+    // --- Badges ---
+    const bRes = R({ r1c1: [6,4], r1c2: [0,6], r2c1: [6,2] });
+    const bSt = Logic.computeStats(bRes);
+    const bb = Object.fromEntries(Logic.badges(bRes, bSt).map(b => [b.key, b]));
+    t('On fire: Alexander har 2 sejre i træk', bb.fire.holders.join() === '1');
+    t('Bagel: Marcus & Christian vandt 6-0', bb.bagel.holders.join() === '0,2');
+    t('Duo: største sejr (6-0) vinder', bb.duo.holders.sort().join() === '0,2');
+    t('Muren: færrest tabte partier pr. kamp', bb.wall.holders.sort().join() === '0,2');
+    const t0 = 1_700_000_000_000, min = 60000;
+    const liveLog = ['b','b','b','a','a','a','a','a','a','b'].map((s, i) => ({ t: s, ts: t0 + i * min }));
+    const cbRes = { r1c1: { a: 6, b: 4, done: true, log: liveLog } };
+    const cbB = Logic.badges(cbRes, Logic.computeStats(cbRes)).find(b => b.key === 'comeback');
+    t('Comeback: vandt efter 0-3 (live-log)', cbB.holders.join() === '1,7' && Logic.maxDeficit(cbRes.r1c1) === 3);
+    const quick = { r1c1: { a: 6, b: 4, done: true, log: liveLog.map((e, i) => ({ ...e, ts: t0 + i * 400 })) } };
+    t('Comeback: hurtigt indtastet resultat tæller ikke', Logic.badges(quick, Logic.computeStats(quick)).find(b => b.key === 'comeback').holders.length === 0);
+
+    // --- Sync-hjælper ---
+    let root = Logic.setAtPath(null, '/', { meta: { name: 'X' } });
+    root = Logic.setAtPath(root, '/results/r1c1', { a: 6, b: 4 });
+    t('Sync: data sættes på dyb sti', root.results.r1c1.a === 6 && root.meta.name === 'X');
+    root = Logic.setAtPath(root, '/results/r1c1', null);
+    t('Sync: null sletter på sti', !('r1c1' in root.results) && root.meta.name === 'X');
+    t('Sync: rod kan nulstilles', Logic.setAtPath(root, '/', null) === null);
+
+    return out;
+  },
+};
+/* ==LOGIC-END== */
+
+/* =====================================================================
+   2. STATE & LOCALSTORAGE
+   ===================================================================== */
+const STORAGE_KEY = 'padelcup.v1';
+const PLAYER_COLORS = ['#C6FF00','#FF2E88','#00D1FF','#FF9F1C','#A78BFA','#2EF2C3','#FFE45E','#FF5A5F','#7AA7FF','#F0ABFC'];
+
+function defaultState() {
+  return {
+    v: 1, name: DEFAULT_NAME, players: [...DEFAULT_PLAYERS], results: {},
+    settings: { roundMinutes: 25, sound: true, vibrate: true },
+    timer: { endsAt: null, remaining: 25 * 60, firedFor: null }, // endsAt i server-tid (fælles for alle telefoner)
+  };
+}
+
+/** Validerer/renser data (fra localStorage eller import), så appen aldrig crasher på dårlige data. */
+function sanitizeState(raw) {
+  const s = defaultState();
+  if (!raw || typeof raw !== 'object') return s;
+  if (typeof raw.name === 'string' && raw.name.trim()) s.name = raw.name.trim().slice(0, 40);
+  if (Array.isArray(raw.players) && raw.players.length === N_PLAYERS)
+    s.players = raw.players.map((p, i) => (typeof p === 'string' && p.trim() ? p.trim().slice(0, 18) : DEFAULT_PLAYERS[i]));
+  if (raw.results && typeof raw.results === 'object') {
+    for (const m of ALL_MATCHES) {
+      const r = raw.results[m.id];
+      if (!r || typeof r !== 'object') continue;
+      const a = Number(r.a), b = Number(r.b);
+      if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a > 7 || b > 7) continue;
+      const log = Array.isArray(r.log)
+        ? r.log.filter(e => e && (e.t === 'a' || e.t === 'b') && Number.isFinite(e.ts)).slice(0, 40).map(e => ({ t: e.t, ts: e.ts }))
+        : [];
+      s.results[m.id] = { a, b, done: r.done === true && Logic.isValidSet(a, b), log, updated: Number.isFinite(r.updated) ? r.updated : Date.now() };
+    }
+  }
+  if (raw.settings && typeof raw.settings === 'object') {
+    const rm = parseInt(raw.settings.roundMinutes, 10);
+    if (rm >= 1 && rm <= 180) s.settings.roundMinutes = rm;
+    if (typeof raw.settings.sound === 'boolean') s.settings.sound = raw.settings.sound;
+    if (typeof raw.settings.vibrate === 'boolean') s.settings.vibrate = raw.settings.vibrate;
+  }
+  s.timer.remaining = s.settings.roundMinutes * 60;
+  if (raw.timer && typeof raw.timer === 'object') {
+    s.timer.endsAt = Number.isFinite(raw.timer.endsAt) ? raw.timer.endsAt : null;
+    if (Number.isFinite(raw.timer.remaining)) s.timer.remaining = Math.max(0, Math.round(raw.timer.remaining));
+    s.timer.firedFor = Number.isFinite(raw.timer.firedFor) ? raw.timer.firedFor : null;
+  }
+  return s;
+}
+
+function loadState() {
+  try { const txt = localStorage.getItem(STORAGE_KEY); return sanitizeState(txt ? JSON.parse(txt) : null); }
+  catch (e) { return defaultState(); }
+}
+function persist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { toast('⚠️ Kunne ikke gemme – er browseren i privat tilstand?'); }
+}
+/** Gem + gentegn alt. */
+function commit() { persist(); return renderAll(); }
+
+let state = loadState();
+
+/** Afledte data der bruges af alle visninger. */
+function derive() {
+  const stats = Logic.computeStats(state.results);
+  const sorted = Logic.standings(stats, state.players);
+  const latest = Logic.latestRound(state.results);
+  let prevRank = null;
+  if (latest >= 2) {
+    prevRank = {};
+    Logic.standings(Logic.computeStats(state.results, { maxRound: latest - 1 }), state.players).forEach(s => (prevRank[s.id] = s.rank));
+  }
+  const done = Logic.doneCount(state.results);
+  return {
+    stats, sorted, latest, prevRank, done,
+    current: Logic.currentRound(state.results),
+    finished: done === ALL_MATCHES.length,
+    badges: Logic.badges(state.results, stats),
+  };
+}
+
+/* =====================================================================
+   3. HJÆLPEFUNKTIONER
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nm = id => esc(state.players[id]);
+const initials = name => (name.trim().split(/\s+/).length > 1 ? name.trim().split(/\s+/).map(w => w[0]).join('') : name.trim().slice(0, 2)).slice(0, 2).toUpperCase();
+const teamNames = ids => ids.map(nm).join(' <i>&amp;</i> ');
+const teamPlain = ids => ids.map(id => state.players[id]).join(' & ');
+const pct = x => Math.round(x * 100) + '%';
+const signed = n => (n > 0 ? '+' + n : String(n));
+const avatar = (id, cls = '') => `<span class="av ${cls}" style="--c:${PLAYER_COLORS[id]}">${esc(initials(state.players[id]))}</span>`;
+const holderNames = ids => {
+  if (!ids.length) return '';
+  const n = ids.map(nm);
+  if (n.length <= 2) return n.join(' &amp; ');
+  if (n.length === 3) return `${n[0]}, ${n[1]} &amp; ${n[2]}`;
+  return `${n.slice(0, 3).join(', ')} +${n.length - 3}`;
+};
+const medal = r => ['🥇', '🥈', '🥉'][r - 1] || `${r}.`;
+
+let toastTimer = 0;
+function toast(msg, ms = 2600) {
+  const el = $('#toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+function haptic(pattern = 8) { if (state.settings.vibrate && navigator.vibrate) try { navigator.vibrate(pattern); } catch (e) {} }
+function download(filename, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); return ok;
+  }
+}
+const slug = s => s.toLowerCase().replace(/[æ]/g, 'ae').replace(/[ø]/g, 'oe').replace(/[å]/g, 'aa').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'padel';
+
+/* =====================================================================
+   4. VISNING: HEADER & KAMPE
+   ===================================================================== */
+function renderHeader(D) {
+  $('#tName').textContent = state.name;
+  document.title = state.name;
+  $('#tSub').innerHTML = D.finished
+    ? `<b>Færdig</b> · alle ${ALL_MATCHES.length} kampe spillet`
+    : `<b>${D.done}/${ALL_MATCHES.length}</b> kampe · Runde ${D.current}`;
+  $('#progressBar').style.width = (D.done / ALL_MATCHES.length * 100) + '%';
+  renderSyncPill();
+}
+
+const prevSig = {};
+let matchesRendered = false;
+
+function renderMatches(D) {
+  $('#matchesCount').textContent = `${D.done}/${ALL_MATCHES.length} spillet`;
+  $('#timerCard').hidden = D.finished;
+  $('#finishedBanner').hidden = !D.finished;
+  // Live-ticker øverst: alle kampe der er i gang lige nu
+  $('#liveTicker').innerHTML = ALL_MATCHES.filter(m => state.results[m.id] && !Logic.isDone(state.results[m.id])).map(m => {
+    const r = state.results[m.id];
+    return `<button class="ticker" data-match="${m.id}">
+      <span class="tk-head"><span class="tk-live"><span class="dot"></span>Live</span><span class="tk-court">Runde ${m.round} · Bane ${m.court}</span></span>
+      <span class="tk-t">${teamNames(m.a)}</span><b class="tk-s">${r.a}<i>–</i>${r.b}</b><span class="tk-t r">${teamNames(m.b)}</span>
+    </button>`;
+  }).join('');
+  $('#rounds').innerHTML = SCHEDULE.map(r => {
+    const doneN = r.matches.filter(m => Logic.isDone(state.results[m.id])).length;
+    const status = doneN === r.matches.length ? 'done' : r.round === D.current ? 'current' : 'upcoming';
+    const chip = status === 'done' ? '<span class="chip chip-done">✓ Færdig</span>'
+      : status === 'current' ? `<span class="chip chip-now"><span class="dot"></span>Spilles nu</span>`
+      : `<span class="chip">${doneN ? doneN + '/2 spillet' : 'Kommer'}</span>`;
+    return `<article class="round glass is-${status}" id="round-${r.round}">
+      <header class="round-h"><div class="round-no"><span>Runde</span><b>${r.round}</b></div>${chip}</header>
+      <div class="match-list">${r.matches.map(matchTile).join('')}</div>
+      <div class="rest"><span>☕ Pause:</span> ${r.rest.map(id => `<b>${nm(id)}</b>`).join('<em>·</em>')}</div>
+    </article>`;
+  }).join('');
+  // Blink kort hvor stillingen lige har ændret sig (fx live-score fra en anden telefon)
+  for (const m of ALL_MATCHES) {
+    const r = state.results[m.id], sig = r ? `${r.a}-${r.b}-${r.done}` : '';
+    if (matchesRendered && prevSig[m.id] !== sig) $(`[data-match="${m.id}"]`, $('#rounds'))?.classList.add('changed');
+    prevSig[m.id] = sig;
+  }
+  matchesRendered = true;
+}
+
+function matchTile(m) {
+  const res = state.results[m.id];
+  const done = Logic.isDone(res), live = !!res && !done;
+  const w = done ? Logic.winnerSide(res) : null;
+  const badge = done ? '<span class="m-state ok">Færdig ✓</span>'
+    : live ? '<span class="m-state live"><span class="dot"></span>Live</span>'
+    : '<span class="m-state todo">Indtast resultat +</span>';
+  const team = side => `<div class="team ${done ? (w === side ? 'win' : 'lose') : ''}">
+      <span class="names">${teamNames(m[side])}</span><span class="sc">${res ? res[side] : '–'}</span></div>`;
+  return `<button class="match ${done ? 'is-done' : live ? 'is-live' : 'is-pending'}" data-match="${m.id}"
+      aria-label="Bane ${m.court}: ${esc(teamPlain(m.a))} mod ${esc(teamPlain(m.b))}">
+    <div class="m-top"><span class="court">Bane ${m.court}</span>${badge}</div>
+    ${team('a')}${team('b')}
+  </button>`;
+}
+
+/* =====================================================================
+   5. VISNING: LEADERBOARD (animerede placeringsskift)
+   Rækkerne er absolut positioneret med translateY(--i * rækkehøjde).
+   Når --i ændres, glider rækken automatisk via CSS-transition.
+   ===================================================================== */
+const rowEls = {};
+const lastPos = {};
+
+function renderLeaderboard(D) {
+  const visible = currentTab === 'leaderboard';
+  $('#lbStatus').textContent = D.done === 0 ? 'Ingen kampe spillet endnu – stillingen opdateres live.'
+    : D.finished ? `🏁 Slutstilling – alle ${ALL_MATCHES.length} kampe er spillet`
+    : `Efter ${D.done} af ${ALL_MATCHES.length} kampe · runde ${D.current} i gang`;
+  renderPodium(D);
+  const host = $('#lbRows');
+  D.sorted.forEach((s, i) => {
+    let row = rowEls[s.id];
+    if (!row) {
+      row = document.createElement('button');
+      row.dataset.pid = s.id;
+      row.style.setProperty('--i', i);
+      host.appendChild(row); rowEls[s.id] = row; lastPos[s.id] = i;
+    }
+    const mv = D.prevRank ? D.prevRank[s.id] - s.rank : null;
+    const mvHtml = mv === null ? '' : mv > 0 ? `<span class="mv up">▲${mv}</span>` : mv < 0 ? `<span class="mv down">▼${-mv}</span>` : '<span class="mv same">–</span>';
+    const rk = D.done ? s.rank : '–';
+    row.className = `lb-row ${D.done && s.rank <= 3 ? 'r' + s.rank : ''}`;
+    row.setAttribute('aria-label', `${state.players[s.id]}: ${s.gw} point, placering ${s.rank}`);
+    row.innerHTML = `<span class="rk">${rk}</span>${mvHtml || '<span></span>'}
+      <span class="pl">${avatar(s.id)}<span class="pn"><b>${nm(s.id)}</b><small>${s.played} K · ${s.won} V · ${pct(s.winRate)}</small></span></span>
+      <span class="c c-k">${s.played}</span><span class="c c-v">${s.won}</span><span class="c c-gw">${s.gw}</span><span class="c c-gl">${s.gl}</span>
+      <span class="c c-d ${s.diff > 0 ? 'pos' : s.diff < 0 ? 'neg' : ''}">${signed(s.diff)}</span><span class="c c-wr">${pct(s.winRate)}</span>
+      <span class="pts">${s.gw}</span>`;
+    if (visible) {
+      if (lastPos[s.id] !== i) {
+        row.classList.remove('flash-up', 'flash-down'); void row.offsetWidth;
+        row.classList.add(i < lastPos[s.id] ? 'flash-up' : 'flash-down');
+        lastPos[s.id] = i;
+      }
+      row.style.setProperty('--i', i);
+    }
+  });
+  renderBadges(D, $('#badges'));
+}
+
+function renderPodium(D) {
+  const el = $('#podium');
+  if (!D.done) { el.innerHTML = '<div class="podium-empty glass">🎾 Podiet fyldes op, når den første kamp er spillet</div>'; return; }
+  el.innerHTML = [1, 0, 2].map(pos => {
+    const s = D.sorted[pos], place = pos + 1;
+    return `<button class="pod pod${place}" data-pid="${s.id}">
+      ${place === 1 ? '<div class="crown">👑</div>' : ''}${avatar(s.id, 'big')}
+      <div class="pod-name">${nm(s.id)}</div>
+      <div class="pod-pts">${s.gw}<small> PTS</small></div>
+      <div class="pod-block">${s.rank}</div>
+    </button>`;
+  }).join('');
+}
+
+function renderBadges(D, target) {
+  target.innerHTML = D.badges.map(b => `<div class="badge ${b.holders.length ? '' : 'locked'}">
+      <div class="b-ic">${b.icon}</div>
+      <div class="b-tx"><div class="b-t">${b.title}</div>
+        <div class="b-h">${b.holders.length ? holderNames(b.holders) : '🔒 Endnu ikke låst op'}</div>
+        <div class="b-d">${esc(b.holders.length ? b.detail : b.desc)}</div></div>
+    </div>`).join('');
+}
+
+/* =====================================================================
+   6. VISNING: STATISTIK (ren SVG)
+   ===================================================================== */
+let statsHighlight = null;
+
+function renderStats(D) {
+  renderFacts(D);
+  $('#lineChart').innerHTML = lineChartSVG(D);
+  $('#legend').innerHTML = D.sorted.map(s => `<button data-legend="${s.id}" style="--c:${PLAYER_COLORS[s.id]}" class="${statsHighlight === s.id ? 'on' : ''}"><i></i>${nm(s.id)}</button>`).join('');
+  applyHighlight();
+  $('#heatmap').innerHTML = heatmapHTML(D);
+  $('#diffChart').innerHTML = diffChartSVG(D);
+}
+
+function applyHighlight() {
+  const c = $('#lineChart');
+  c.classList.toggle('hl', statsHighlight !== null);
+  $$('[data-p]', c).forEach(el => el.classList.toggle('on', +el.dataset.p === statsHighlight));
+  $$('#legend button').forEach(b => b.classList.toggle('on', +b.dataset.legend === statsHighlight));
+}
+
+function renderFacts(D) {
+  const done = ALL_MATCHES.filter(m => Logic.isDone(state.results[m.id])).map(m => ({ m, r: state.results[m.id] }));
+  const games = done.reduce((n, x) => n + x.r.a + x.r.b, 0);
+  const tb = done.filter(x => Math.max(x.r.a, x.r.b) === 7 && Math.min(x.r.a, x.r.b) === 6).length;
+  let big = null, close = null;
+  for (const x of done) {
+    const d = Math.abs(x.r.a - x.r.b);
+    if (!big || d > big.d) big = { ...x, d };
+    if (!close || d < close.d) close = { ...x, d };
+  }
+  const score = x => `${Math.max(x.r.a, x.r.b)}-${Math.min(x.r.a, x.r.b)}`;
+  const winners = x => teamPlain(x.m[Logic.winnerSide(x.r)]);
+  const leader = D.done ? D.sorted[0] : null;
+  const facts = [
+    ['Kampe spillet', `${done.length}/${ALL_MATCHES.length}`, `${Math.round(done.length / ALL_MATCHES.length * 100)}% af turneringen`],
+    ['Partier i alt', games, `${games ? (games / done.length).toFixed(1).replace('.', ',') : '0'} pr. kamp`],
+    ['Tiebreaks (7-6)', tb, tb ? 'Nervepirrende!' : 'Ingen endnu'],
+    ['Største sejr', big ? score(big) : '–', big ? winners(big) : 'Ingen kampe endnu'],
+    ['Tætteste kamp', close ? score(close) : '–', close ? `R${close.m.round} · Bane ${close.m.court}` : 'Ingen kampe endnu'],
+    ['Førende', leader ? leader.gw : '–', leader ? state.players[leader.id] : 'Ingen endnu'],
+  ];
+  $('#facts').innerHTML = facts.map(([k, v, s]) => `<div class="fact"><div class="eyebrow">${k}</div><b>${esc(v)}</b><small>${esc(s)}</small></div>`).join('');
+}
+
+function lineChartSVG(D) {
+  if (!D.latest) return '<div class="empty">📈 Grafen tegnes, når den første kamp er spillet</div>';
+  // viewBox = faktisk bredde, så tekst og streger har ægte pixelstørrelse på alle skærme
+  const W = Math.round(Math.min(1100, Math.max(300, $('#lineChart').clientWidth || 700))), H = W < 520 ? 250 : 330;
+  const L = 34, Rt = 14, T = 14, B = 30;
+  const maxV = Math.max(10, ...D.stats.map(s => s.cumulative[D.latest - 1] || 0));
+  const step = maxV <= 20 ? 5 : 10;
+  const yMax = Math.ceil(maxV / step) * step;
+  const x = r => L + (W - L - Rt) * r / N_ROUNDS;
+  const y = v => T + (H - T - B) * (1 - v / yMax);
+  let g = '<g class="axis">';
+  for (let v = 0; v <= yMax; v += step) g += `<line x1="${L}" x2="${W - Rt}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let r = 0; r <= N_ROUNDS; r++) g += `<text x="${x(r)}" y="${H - 10}" text-anchor="middle">${r === 0 ? 'Start' : 'R' + r}</text>`;
+  g += '</g>';
+  let lines = '', dots = '';
+  // Tegn i omvendt rækkefølge, så føreren ligger øverst
+  [...D.sorted].reverse().forEach(s => {
+    const pts = [[0, 0]];
+    for (let r = 1; r <= D.latest; r++) pts.push([r, s.cumulative[r - 1]]);
+    const c = PLAYER_COLORS[s.id];
+    lines += `<path class="ln" data-p="${s.id}" pathLength="1" style="color:${c}" stroke="${c}" d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' ')}"/>`;
+    const last = pts[pts.length - 1];
+    dots += `<circle class="pt" data-p="${s.id}" cx="${x(last[0])}" cy="${y(last[1])}" r="4.5" fill="${c}" stroke="#05070f" stroke-width="2"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kumulative point pr. runde">${g}${lines}${dots}</svg>`;
+}
+
+function heatmapHTML(D) {
+  let h = '<div class="hm"><div class="h">Spiller</div>' + SCHEDULE.map(r => `<div class="h">R${r.round}</div>`).join('') + '<div class="h">Σ</div>';
+  for (const s of D.sorted) {
+    h += `<div class="n" data-pid="${s.id}" style="--c:${PLAYER_COLORS[s.id]}"><i></i>${nm(s.id)}</div>`;
+    s.perRound.forEach((v, i) => {
+      if (v === 'P') h += '<div class="hm-c p">PAUSE</div>';
+      else if (v === null) h += '<div class="hm-c">·</div>';
+      else h += `<div class="hm-c ${s.perRoundWin[i] ? 'w' : 'l'}" style="--a:${(v / 7).toFixed(2)}" title="${v} partier">${v}</div>`;
+    });
+    h += `<div class="hm-c t">${s.gw}</div>`;
+  }
+  return h + '</div><div class="hm-legend"><span style="--c:rgba(198,255,0,.7)">Vundet kamp</span><span style="--c:rgba(255,46,136,.5)">Tabt kamp</span><span style="--c:rgba(255,255,255,.1)">Tal = vundne partier</span></div>';
+}
+
+function diffChartSVG(D) {
+  if (!D.done) return '<div class="empty">📊 Vises når den første kamp er spillet</div>';
+  const list = [...D.stats].sort((a, b) => b.diff - a.diff || b.gw - a.gw);
+  const rowH = 30, W = Math.round(Math.min(700, Math.max(280, $('#diffChart').clientWidth || 420))), nameW = 96, H = list.length * rowH + 6;
+  const maxAbs = Math.max(4, ...list.map(s => Math.abs(s.diff)));
+  const cx = nameW + (W - nameW) / 2, half = (W - nameW) / 2 - 30;
+  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Partidifference pr. spiller"><line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="rgba(255,255,255,.15)"/>`;
+  list.forEach((s, i) => {
+    const yy = i * rowH + 4, w = Math.abs(s.diff) / maxAbs * half;
+    const pos = s.diff >= 0, xx = pos ? cx : cx - w;
+    const col = pos ? '#C6FF00' : '#FF2E88';
+    out += `<text x="0" y="${yy + 18}" fill="#c8cfe6" font-size="13" font-weight="600" font-family="Inter,sans-serif">${nm(s.id)}</text>
+      <rect x="${xx}" y="${yy + 4}" width="${Math.max(w, 2)}" height="${rowH - 10}" rx="5" fill="${col}" opacity="${s.diff === 0 ? .3 : .85}"><animate attributeName="width" from="0" to="${Math.max(w, 2)}" dur=".8s" fill="freeze"/></rect>
+      <text x="${pos ? xx + w + 6 : xx - 6}" y="${yy + 18}" text-anchor="${pos ? 'start' : 'end'}" fill="${col}" font-size="13" font-weight="800" font-family="Inter,sans-serif">${signed(s.diff)}</text>`;
+  });
+  return out + '</svg>';
+}
+
+/* =====================================================================
+   7. VISNING: INDSTILLINGER
+   ===================================================================== */
+function renderSettings() {
+  $('#setName').value = state.name;
+  $('#setMinutes').value = state.settings.roundMinutes;
+  $('#setSound').checked = state.settings.sound;
+  $('#setVibrate').checked = state.settings.vibrate;
+  $('#playerInputs').innerHTML = state.players.map((p, i) =>
+    `<label class="pin">${avatar(i, 'sm')}<input type="text" maxlength="18" value="${esc(p)}" data-pi="${i}" aria-label="Spiller ${i + 1}" autocomplete="off"></label>`).join('');
+  renderSyncCard();
+  if ($('#appCard').innerHTML === '' || currentTab === 'settings') renderInstall();
+}
+
+/* =====================================================================
+   8. MODALER (generisk, bekræftelse, resultat, profil, del, import)
+   ===================================================================== */
+const modalStack = [];
+
+function openModal(html, { cls = '', onClose } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap';
+  wrap.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true"><div class="grab"></div><button class="modal-x" aria-label="Luk">✕</button>${html}</div>`;
+  $('#modalRoot').appendChild(wrap);
+  document.body.classList.add('no-scroll');
+  const api = {
+    el: wrap.querySelector('.modal'), wrap,
+    close() {
+      if (wrap.classList.contains('closing')) return;
+      wrap.classList.add('closing');
+      const idx = modalStack.indexOf(api); if (idx >= 0) modalStack.splice(idx, 1);
+      setTimeout(() => {
+        wrap.remove();
+        if (!modalStack.length && !document.querySelector('.celebrate') && !TV.isOpen) document.body.classList.remove('no-scroll');
+        onClose && onClose();
+      }, 190);
+    },
+  };
+  wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('.modal-x')) api.close(); });
+  modalStack.push(api);
+  return api;
+}
+
+function confirmDialog({ title, text, ok = 'Bekræft', danger = false }) {
+  return new Promise(resolve => {
+    let answered = false;
+    const m = openModal(`<h3 class="modal-title">${title}</h3><p class="modal-text">${text}</p>
+      <div class="sm-actions row"><button class="btn ghost" data-c="0">Annuller</button><button class="btn ${danger ? 'danger solid' : 'primary'}" data-c="1">${ok}</button></div>`,
+      { cls: 'confirm', onClose: () => { if (!answered) resolve(false); } });
+    m.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-c]'); if (!b) return;
+      answered = true; resolve(b.dataset.c === '1'); m.close();
+    });
+  });
+}
+
+/* ---------- Indtast resultat (med live-tælling) ---------- */
+function openScoreModal(matchId) {
+  const m = ALL_MATCHES.find(x => x.id === matchId);
+  if (!m) return;
+  const ex = state.results[matchId];
+  const draft = ex ? { a: ex.a, b: ex.b, log: (ex.log || []).map(e => ({ ...e })) } : { a: 0, b: 0, log: [] };
+  let liveMode = !!ex && !Logic.isDone(ex);   // i live-tilstand sendes hvert tryk automatisk
+  let liveTimer = 0, liveDirty = false;
+  const flushLive = () => { clearTimeout(liveTimer); if (liveDirty) { liveDirty = false; commitResult(m, draft, false); } };
+  const pushLive = () => { liveDirty = true; clearTimeout(liveTimer); liveTimer = setTimeout(flushLive, 350); };
+
+  const teamBlock = side => `<div class="score-team" data-side="${side}">
+      <div class="st-names">${m[side].map(id => `<span>${avatar(id, 'sm')}${nm(id)}</span>`).join('')}</div>
+      <div class="st-ctrl">
+        <button class="pm minus" data-pm="-" data-side="${side}" aria-label="Træk et parti fra">−</button>
+        <div class="st-score" data-score="${side}">0</div>
+        <button class="pm plus" data-pm="+" data-side="${side}" aria-label="Læg et parti til">+</button>
+      </div></div>`;
+  const title = !ex ? 'Indtast resultat' : Logic.isDone(ex) ? 'Rediger resultat' : 'Live-tælling';
+  const modal = openModal(`
+    <div class="eyebrow">Runde ${m.round} · Bane ${m.court}</div>
+    <h3 class="modal-title">${title}</h3>
+    <div class="live-strip"><span class="dot"></span>LIVE – hvert parti vises med det samme for alle</div>
+    ${teamBlock('a')}<div class="score-vs">VS</div>${teamBlock('b')}
+    <div class="valid-msg" id="vMsg"></div>
+    <div class="sm-actions">
+      <button class="btn primary block" data-act="save">✓ Gem færdigt resultat</button>
+      <button class="btn ghost block" data-act="live"></button>
+      ${ex ? '<button class="btn danger block" data-act="delete">Slet resultat</button>' : ''}
+    </div>
+    <p class="hint">Gyldige sæt: 6-0 til 6-4, 7-5 eller 7-6 (tiebreak)</p>`, { cls: 'score-modal', onClose: flushLive });
+  const el = modal.el;
+
+  function update(bumpSide) {
+    for (const side of ['a', 'b']) {
+      const sc = $(`[data-score="${side}"]`, el);
+      sc.textContent = draft[side];
+      if (bumpSide === side) { sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
+      $(`[data-pm="-"][data-side="${side}"]`, el).disabled = draft[side] === 0;
+      $(`[data-pm="+"][data-side="${side}"]`, el).disabled = draft[side] >= 7;
+    }
+    const valid = Logic.isValidSet(draft.a, draft.b);
+    const w = draft.a > draft.b ? 'a' : draft.b > draft.a ? 'b' : null;
+    $$('.score-team', el).forEach(t => {
+      t.classList.toggle('leading', !valid && t.dataset.side === w);
+      t.classList.toggle('winner', valid && t.dataset.side === w);
+    });
+    const st = Logic.setStatus(draft.a, draft.b);
+    const msg = $('#vMsg', el);
+    msg.className = 'valid-msg ' + (valid ? 'ok' : st.level === 'bad' ? 'bad' : 'err');
+    msg.innerHTML = `<span>${valid ? `🏆 ${teamNames(m[w])} vinder ${Math.max(draft.a, draft.b)}-${Math.min(draft.a, draft.b)}` : esc(st.msg)}</span>`;
+    $('[data-act="save"]', el).disabled = !valid;
+    // Live-knappen skjules aldrig (så layoutet ikke hopper under fingeren)
+    const lb = $('[data-act="live"]', el);
+    lb.textContent = liveMode ? '🔴 Live – opdateres automatisk for alle' : '⏺ Start live-tælling';
+    lb.disabled = liveMode || valid;
+    el.classList.toggle('is-live', liveMode);
+  }
+
+  el.addEventListener('click', async e => {
+    const pm = e.target.closest('[data-pm]');
+    if (pm) {
+      const side = pm.dataset.side;
+      if (pm.dataset.pm === '+') {
+        if (draft[side] >= 7) { pm.classList.add('shake'); setTimeout(() => pm.classList.remove('shake'), 400); return; }
+        draft[side]++; draft.log.push({ t: side, ts: Date.now() });
+      } else {
+        if (draft[side] <= 0) return;
+        draft[side]--;
+        for (let i = draft.log.length - 1; i >= 0; i--) if (draft.log[i].t === side) { draft.log.splice(i, 1); break; }
+      }
+      haptic(8); update(side);
+      if (liveMode) pushLive();
+      return;
+    }
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'save' && Logic.isValidSet(draft.a, draft.b)) { clearTimeout(liveTimer); liveDirty = false; modal.close(); saveResult(m, draft); }
+    if (act === 'live' && !liveMode) {
+      liveMode = true; commitResult(m, draft, false); update();
+      toast(Sync.active ? '🔴 Live-tælling startet – alle kan følge med' : '🔴 Live-tælling startet');
+    }
+    if (act === 'delete') {
+      const ok = await confirmDialog({ title: 'Slet resultat?', text: `Resultatet for Runde ${m.round}, Bane ${m.court} bliver slettet.${syncNote()}`, ok: 'Slet', danger: true });
+      if (ok) {
+        clearTimeout(liveTimer); liveDirty = false;
+        delete state.results[m.id]; Sync.touched[m.id] = Date.now(); Sync.write('results/' + m.id, null);
+        modal.close(); commit(); toast('🗑️ Resultatet er slettet');
+      }
+    }
+  });
+  update();
+}
+
+/** Gemmer et resultat lokalt og sender det til de andre telefoner. */
+function commitResult(m, draft, done) {
+  const r = { a: draft.a, b: draft.b, done, log: draft.log.map(e => ({ ...e })), updated: Date.now() };
+  state.results[m.id] = r;
+  Sync.touched[m.id] = Date.now();
+  Sync.write('results/' + m.id, r);
+  return commit();
+}
+
+function saveResult(m, draft) {
+  const before = derive();
+  const D = commitResult(m, draft, true);
+  Confetti.cannons();
+  haptic([30, 40, 30]);
+  const w = Logic.winnerSide(draft);
+  toast(`✓ ${teamPlain(m[w])} vandt ${Math.max(draft.a, draft.b)}-${Math.min(draft.a, draft.b)}`);
+  if (D.finished && !before.finished) {
+    setTimeout(() => showCelebration(), 1100);
+  } else if (before.current && D.current !== before.current && !D.finished) {
+    // Runden blev færdig → gør timeren klar til næste runde
+    Timer.reset();
+    setTimeout(() => toast(`🎾 Runde ${before.current} er færdig! Klar til runde ${D.current}`, 3500), 2700);
+  }
+}
+
+/* ---------- Spillerprofil ---------- */
+function openProfile(pid) {
+  const D = derive();
+  const s = D.stats[pid];
+  const held = D.badges.filter(b => b.holders.includes(pid));
+  const rows = SCHEDULE.map(r => {
+    if (r.rest.includes(pid)) return `<div class="pr-row rest"><span class="pr">R${r.round}</span><span>☕ Pause</span></div>`;
+    const m = r.matches.find(x => x.a.includes(pid) || x.b.includes(pid));
+    const side = m.a.includes(pid) ? 'a' : 'b', opp = side === 'a' ? 'b' : 'a';
+    const partner = m[side].find(x => x !== pid);
+    const res = state.results[m.id], done = Logic.isDone(res);
+    const outcome = done ? (res[side] > res[opp] ? 'win' : 'loss') : res ? 'live' : 'todo';
+    const chip = { win: '<span class="res-chip win">V</span>', loss: '<span class="res-chip loss">T</span>', live: '<span class="res-chip live">LIVE</span>', todo: '<span class="res-chip todo">–</span>' }[outcome];
+    return `<button class="pr-row ${outcome}" data-match="${m.id}">
+      <span class="pr">R${r.round}</span>
+      <span class="pr-mid"><span class="pr-partner">med <b>${nm(partner)}</b></span><span class="pr-opp">mod ${teamNames(m[opp])} · Bane ${m.court}</span></span>
+      <span class="pr-score">${res ? `${res[side]}-${res[opp]}` : ''}</span>${chip}</button>`;
+  }).join('');
+  const tile = (k, v) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`;
+  const modal = openModal(`
+    <div class="prof-head">${avatar(pid, 'xl')}<div>
+      <div class="eyebrow">${D.done ? `#${s.rank} i stillingen` : 'Turneringen er ikke startet'}</div>
+      <h3 class="prof-name">${nm(pid)}</h3>
+      <div class="prof-pts"><b>${s.gw}</b> point · ${s.played}/4 kampe</div></div></div>
+    <div class="tiles">
+      ${tile('Kampe', `${s.played}/4`)}${tile('Sejre', `${s.won}-${s.lost}`)}${tile('Win-rate', pct(s.winRate))}
+      ${tile('Partier +', s.gw)}${tile('Partier −', s.gl)}${tile('Partidiff', signed(s.diff))}
+    </div>
+    ${held.length ? `<div class="prof-badges">${held.map(b => `<span class="pbadge">${b.icon} ${b.title}</span>`).join('')}</div>` : ''}
+    <h4 class="mini-title">Kampe &amp; makkere</h4>
+    <div class="pr-list">${rows}</div>
+    <h4 class="mini-title">Point gennem turneringen</h4>
+    <div class="spark">${sparkline(s, D.latest)}</div>`, { cls: 'profile' });
+  modal.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-match]');
+    if (b) { modal.close(); setTimeout(() => openScoreModal(b.dataset.match), 200); }
+  });
+}
+
+function sparkline(s, latest) {
+  const W = 480, H = 110, P = 12;
+  const max = Math.max(10, s.cumulative[N_ROUNDS - 1]);
+  const x = r => P + (W - 2 * P) * r / N_ROUNDS, y = v => H - 22 - (H - 34) * v / max;
+  const pts = [[0, 0]];
+  for (let r = 1; r <= Math.max(latest, 0); r++) pts.push([r, s.cumulative[r - 1]]);
+  const c = PLAYER_COLORS[s.id];
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]) + ' ' + y(p[1])).join(' ');
+  const area = pts.length > 1 ? `${line} L${x(pts[pts.length - 1][0])} ${H - 22} L${x(0)} ${H - 22} Z` : '';
+  let labels = '';
+  for (let r = 0; r <= N_ROUNDS; r++) labels += `<text x="${x(r)}" y="${H - 4}" text-anchor="middle" fill="#545c7a" font-size="11" font-family="Inter">${r ? 'R' + r : 'Start'}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="sg${s.id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${P}" x2="${W - P}" y1="${H - 22}" y2="${H - 22}" stroke="rgba(255,255,255,.08)"/>
+    ${area ? `<path d="${area}" fill="url(#sg${s.id})"/>` : ''}<path d="${line}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.5" fill="${c}"/>`).join('')}${labels}</svg>`;
+}
+
+/* =====================================================================
+   9. RUNDETIMER (lyd + vibration)
+   ===================================================================== */
+let audioCtx = null;
+function unlockAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function beep(freq, start, dur, type = 'square', vol = 0.18) {
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(start); o.stop(start + dur + 0.05);
+}
+function playAlarm() {
+  if (!state.settings.sound || !audioCtx) return;
+  const t = audioCtx.currentTime + 0.05;
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) beep(880 + j * 220, t + k * 0.9 + j * 0.16, 0.13);
+  beep(1320, t + 2.9, 0.7, 'sawtooth', 0.14);
+}
+
+const Timer = {
+  now() { return Sync.now(); },                      // fælles tid (justeret efter serveren når sync er slået til)
+  totalMs() { return state.settings.roundMinutes * 60000; },
+  expired() { const t = state.timer; return !!t.endsAt && this.now() >= t.endsAt; },
+  running() { const t = state.timer; return !!t.endsAt && this.now() < t.endsAt; },
+  remainingMs() { const t = state.timer; return t.endsAt ? Math.max(0, t.endsAt - this.now()) : t.remaining * 1000; },
+  save() { persist(); Sync.write('timer', { endsAt: state.timer.endsAt, remaining: state.timer.remaining }); this.render(); },
+  toggle() { this.running() ? this.pause() : this.start(); },
+  start() {
+    unlockAudio();
+    let ms = this.expired() ? 0 : this.remainingMs();
+    if (ms <= 0) ms = this.totalMs();
+    state.timer.endsAt = this.now() + ms; state.timer.remaining = Math.round(ms / 1000);
+    this.save(); haptic(15);
+  },
+  pause() { state.timer.remaining = Math.round(this.remainingMs() / 1000); state.timer.endsAt = null; this.save(); },
+  reset() { state.timer = { endsAt: null, remaining: state.settings.roundMinutes * 60, firedFor: state.timer.firedFor || null }; this.save(); },
+  add(sec) {
+    if (this.running()) state.timer.endsAt += sec * 1000;
+    else { state.timer.remaining = Math.max(0, Math.round(this.remainingMs() / 1000) + sec); state.timer.endsAt = null; }
+    this.save();
+  },
+  tick() {
+    const t = state.timer;
+    if (t.endsAt && this.now() >= t.endsAt && t.firedFor !== t.endsAt) {
+      t.firedFor = t.endsAt; persist();
+      if (this.now() - t.endsAt < 15000) { // alarm kun hvis tiden lige er gået (ikke for en gammel timer)
+        playAlarm(); haptic([500, 200, 500, 200, 900]); toast('⏰ Tiden er gået! Spil færdig og indtast resultatet.', 5000);
+      }
+    }
+    this.render();
+  },
+  fmt(ms) { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; },
+  render() {
+    const ms = this.remainingMs(), run = this.running();
+    const expired = this.expired(), warn = run && ms <= 60000;
+    const card = $('#timerCard');
+    card.classList.toggle('running', run && !warn);
+    card.classList.toggle('warn', warn);
+    card.classList.toggle('expired', expired);
+    $('#timerDigits').textContent = expired ? '00:00' : this.fmt(ms);
+    $('#timerBar').style.width = Math.min(100, ms / this.totalMs() * 100) + '%';
+    const cur = Logic.currentRound(state.results);
+    $('#timerRound').textContent = expired ? 'Tiden er gået!' : cur ? `Runde ${cur}` : 'Færdig';
+    const tg = $('#tToggle');
+    const icon = run ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+    if (tg.dataset.state !== String(run)) { tg.innerHTML = icon; tg.dataset.state = String(run); tg.setAttribute('aria-label', run ? 'Pause timer' : 'Start timer'); }
+    const tvT = $('#tvTimer');
+    if (tvT) { tvT.textContent = expired ? '00:00' : this.fmt(ms); tvT.className = `tv-timer ${run ? (warn ? 'warn' : 'running') : ''} ${expired ? 'expired' : ''}`; }
+  },
+};
+
+/* =====================================================================
+   10. KONFETTI & FEJRING
+   ===================================================================== */
+const Confetti = (() => {
+  const cv = document.getElementById('confetti'), ctx = cv.getContext('2d');
+  const COLORS = ['#C6FF00', '#FF2E88', '#00D1FF', '#FFFFFF', '#FFD54A', '#A78BFA'];
+  let parts = [], raf = 0, W = 0, H = 0, dpr = 1;
+  function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+  function burst({ x = 0.5, y = 0.5, count = 120, angle = -Math.PI / 2, spread = Math.PI * 2, power = 1 } = {}) {
+    if (!W) resize();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) count = Math.ceil(count / 5);
+    for (let i = 0; i < count; i++) {
+      const a = angle + (Math.random() - 0.5) * spread, sp = (4 + Math.random() * 10) * power;
+      parts.push({ x: x * W, y: y * H, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, w: 6 + Math.random() * 7, h: 9 + Math.random() * 9,
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.35, c: COLORS[i % COLORS.length], ball: Math.random() < 0.12,
+        life: 0, ttl: 150 + Math.random() * 110, wob: Math.random() * 6.28 });
+    }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  function loop() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    parts = parts.filter(p => p.life < p.ttl && p.y < H + 60);
+    for (const p of parts) {
+      p.life++; p.vy += 0.22; p.vx *= 0.985; p.vy *= 0.985; p.wob += 0.1;
+      p.x += p.vx + Math.sin(p.wob) * 0.6; p.y += p.vy; p.rot += p.vr;
+      ctx.globalAlpha = Math.min(1, (p.ttl - p.life) / 40);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      if (p.ball) { // lille padelbold
+        ctx.fillStyle = '#C6FF00'; ctx.beginPath(); ctx.arc(0, 0, p.w * 0.7, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(-p.w * 0.9, 0, p.w * 0.7, -0.8, 0.8); ctx.stroke();
+      } else {
+        const sh = Math.abs(Math.cos(p.wob));
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2 * sh, p.w, p.h * sh + 1);
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    raf = parts.length ? requestAnimationFrame(loop) : 0;
+    if (!raf) ctx.clearRect(0, 0, W, H);
+  }
+  function cannons(power = 1) {
+    burst({ x: 0, y: 1, angle: -Math.PI / 3, spread: 0.7, count: 90, power: 1.5 * power });
+    burst({ x: 1, y: 1, angle: -2 * Math.PI / 3, spread: 0.7, count: 90, power: 1.5 * power });
+  }
+  addEventListener('resize', resize);
+  return { burst, cannons };
+})();
+
+function showCelebration() {
+  const D = derive();
+  if (!D.done) return;
+  document.querySelector('.celebrate')?.remove();
+  const winners = D.sorted.filter(s => s.rank === 1);
+  const w1 = winners[0];
+  const others = D.sorted.filter(s => s.rank > 1).slice(0, 2);
+  const el = document.createElement('div');
+  el.className = 'celebrate';
+  el.innerHTML = `<div class="cel-inner">
+      <div class="cel-trophy">🏆</div>
+      <div class="eyebrow" style="font-size:13px">${D.finished ? 'Vinderen af' : 'Førende i'} ${esc(state.name)}</div>
+      <div class="cel-name">${winners.map(s => nm(s.id)).join(' &amp; ')}</div>
+      <div class="cel-stats">${w1.gw} point · ${w1.won}/${w1.played} sejre · ${signed(w1.diff)} i partidifference</div>
+      <div class="cel-podium">${others.map(s => `<div class="cp"><span>${medal(s.rank)}</span><b>${nm(s.id)}</b><small>${s.gw} point</small></div>`).join('')}</div>
+      <div class="cel-actions"><button class="btn primary" data-a="share">📸 Del resultatet</button><button class="btn ghost" data-a="close">Luk</button></div>
+    </div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('no-scroll');
+  Confetti.cannons(1.2);
+  setTimeout(() => Confetti.burst({ x: 0.5, y: 0.35, count: 160, power: 1.1 }), 600);
+  setTimeout(() => Confetti.cannons(1), 1500);
+  setTimeout(() => Confetti.burst({ x: 0.25, y: 0.3, count: 90 }), 2400);
+  setTimeout(() => Confetti.burst({ x: 0.75, y: 0.3, count: 90 }), 2700);
+  haptic([80, 60, 80, 60, 200]);
+  el.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'close') { el.remove(); if (!modalStack.length) document.body.classList.remove('no-scroll'); }
+    if (a === 'share') openShareModal();
+  });
+}
+
+/* =====================================================================
+   11. TV-/STORSKÆRMSTILSTAND
+   ===================================================================== */
+const TV = {
+  isOpen: false, slide: 0, slideStart: 0, SLIDE_MS: 12000, wake: null,
+  slides: ['Stilling', 'Kampe', 'Titler'],
+  open() {
+    this.isOpen = true; this.slide = 0; this.slideStart = Date.now();
+    $('#tv').classList.remove('hidden');
+    document.body.classList.add('no-scroll');
+    this.render();
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => (this.wake = w)).catch(() => {});
+  },
+  close() {
+    this.isOpen = false;
+    $('#tv').classList.add('hidden'); $('#tv').innerHTML = '';
+    if (!modalStack.length) document.body.classList.remove('no-scroll');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (this.wake) { this.wake.release().catch(() => {}); this.wake = null; }
+    if (location.hash === '#tv') history.replaceState(null, '', location.pathname + location.search);
+  },
+  go(i) { this.slide = (i + this.slides.length) % this.slides.length; this.slideStart = Date.now(); this.render(); },
+  tick() {
+    if (!this.isOpen) return;
+    if (Date.now() - this.slideStart >= this.SLIDE_MS) this.go(this.slide + 1);
+    const c = $('#tvClock'); if (c) c.textContent = new Date().toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
+  },
+  render(D = derive()) {
+    if (!this.isOpen) return;
+    const elapsed = Date.now() - this.slideStart;
+    const body = [this.slideStandings, this.slideMatches, this.slideBadges][this.slide].call(this, D);
+    $('#tv').innerHTML = `
+      <div class="tv-top">
+        <div class="tv-brand"><div class="logo"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#C6FF00"/><path d="M9 10c7 5 7 15 0 20M31 10c-7 5-7 15 0 20" stroke="#05070f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+          <div><div class="tv-title">${esc(state.name)}</div><div class="tv-sub">${D.done}/${ALL_MATCHES.length} kampe spillet · ${D.finished ? 'Slutstilling' : 'Runde ' + D.current + ' i gang'}</div></div></div>
+        <div class="tv-dots">${this.slides.map((t, i) => `<button class="${i === this.slide ? 'on' : ''}" data-tv-slide="${i}">${t}</button>`).join('')}</div>
+        <div class="tv-right">${D.finished ? '' : '<div class="tv-timer" id="tvTimer"></div>'}<div class="tv-clock" id="tvClock"></div><button class="tv-x" data-tv-close aria-label="Luk TV-tilstand">✕</button></div>
+      </div>
+      <div class="tv-body">${body}</div>
+      <div class="tv-bar"><i style="animation-duration:${this.SLIDE_MS}ms;animation-delay:-${elapsed}ms"></i></div>`;
+    Timer.render(); this.tick();
+  },
+  slideStandings(D) {
+    const [a, b, c] = D.sorted;
+    const card = (s, md) => `<div><div class="md">${md}</div><div class="nm">${nm(s.id)}</div><div class="pt">${s.gw} PTS</div></div>`;
+    const rows = D.sorted.map(s => `<div class="tv-row ${D.done && s.rank <= 3 ? 'r' + s.rank : ''}">
+        <span class="r">${D.done ? s.rank : '–'}</span><span class="n">${avatar(s.id)}${nm(s.id)}</span>
+        <span>${s.played}</span><span>${s.won}</span><span class="d ${s.diff > 0 ? 'pos' : s.diff < 0 ? 'neg' : ''}">${signed(s.diff)}</span><span class="p">${s.gw}</span></div>`).join('');
+    return `<div class="tv-slide tv-standings">
+      <div class="tv-leader">
+        <div class="tv-first"><div class="crown">👑</div><div class="nm">${D.done ? nm(a.id) : 'Klar?'}</div><div class="pt">${D.done ? a.gw + ' PTS' : 'Første serv venter'}</div></div>
+        ${D.done ? `<div class="tv-23">${card(b, '🥈')}${card(c, '🥉')}</div>` : ''}
+      </div>
+      <div class="tv-list"><div class="tv-head"><span>#</span><span>Spiller</span><span>K</span><span>V</span><span>+/−</span><span>Point</span></div>${rows}</div>
+    </div>`;
+  },
+  slideMatches(D) {
+    if (D.finished) {
+      const w = D.sorted.filter(s => s.rank === 1);
+      return `<div class="tv-slide tv-win"><div><div class="cel-trophy" style="font-size:16vh">🏆</div>
+        <div class="tv-sub" style="font-size:3vh">Vinderen af ${esc(state.name)}</div>
+        <div class="cel-name" style="font-size:16vh">${w.map(s => nm(s.id)).join(' &amp; ')}</div>
+        <div class="cel-stats" style="font-size:3vh">${w[0].gw} point · ${w[0].won}/${w[0].played} sejre</div></div></div>`;
+    }
+    const r = SCHEDULE[D.current - 1], nx = SCHEDULE[D.current];
+    const court = m => {
+      const res = state.results[m.id], done = Logic.isDone(res), w = done ? Logic.winnerSide(res) : null;
+      const tm = side => `<div class="tm ${done ? (w === side ? 'win' : 'lose') : ''}"><span>${teamNames(m[side])}</span><b>${res ? res[side] : ''}</b></div>`;
+      return `<div class="tv-court ${done ? 'done' : res ? 'live' : ''}">
+        <div class="cl"><span>Bane ${m.court}</span>${done ? '<span class="chip chip-done">Færdig</span>' : res ? '<span class="chip" style="background:var(--pink);color:#fff"><span class="dot"></span>Live</span>' : ''}</div>
+        ${tm('a')}<div class="vs">VS</div>${tm('b')}</div>`;
+    };
+    return `<div class="tv-slide tv-matches">
+      <div class="tv-sec">Runde ${r.round} <span class="chip chip-now"><span class="dot"></span>Spilles nu</span></div>
+      <div class="tv-courts">${r.matches.map(court).join('')}</div>
+      <div class="tv-restline">☕ Pause: ${r.rest.map(id => `<b>${nm(id)}</b>`).join(' · ')}</div>
+      ${nx ? `<div class="tv-next"><div class="eyebrow">Næste: Runde ${nx.round}</div>${nx.matches.map(m => `Bane ${m.court}: <b>${teamNames(m.a)}</b> vs <b>${teamNames(m.b)}</b>`).join(' &nbsp;|&nbsp; ')} &nbsp;|&nbsp; Pause: ${nx.rest.map(nm).join(', ')}</div>` : '<div class="tv-next"><div class="eyebrow">Sidste runde</div>Det er nu det gælder! 🔥</div>'}
+    </div>`;
+  },
+  slideBadges(D) {
+    const div = document.createElement('div');
+    renderBadges(D, div);
+    return `<div class="tv-slide tv-badges">${div.innerHTML}</div>`;
+  },
+};
+
+/* =====================================================================
+   12. DEL: BILLEDE (canvas), TEKST, EKSPORT/IMPORT
+   ===================================================================== */
+function rr(g, x, y, w, h, r) { // rounded rect med fallback
+  g.beginPath();
+  if (g.roundRect) { g.roundRect(x, y, w, h, r); return; }
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
+async function makeShareCanvas() {
+  const D = derive();
+  try { await Promise.all([document.fonts.load('100px "Bebas Neue"'), document.fonts.load('700 36px Inter'), document.fonts.load('500 22px Inter')]); } catch (e) {}
+  const W = 1080, H = 1350, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const BEBAS = '"Bebas Neue", Impact, sans-serif', INTER = 'Inter, system-ui, sans-serif';
+  // Baggrund
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a1024'); bg.addColorStop(1, '#03050c');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+  glow(980, 60, 560, 'rgba(198,255,0,0.20)'); glow(40, 760, 520, 'rgba(0,209,255,0.13)'); glow(620, 1400, 560, 'rgba(255,46,136,0.15)');
+  g.strokeStyle = 'rgba(255,255,255,0.03)'; g.lineWidth = 1;
+  for (let x = 0; x < W; x += 54) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 54) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  // Titel
+  let size = 124; g.font = `${size}px ${BEBAS}`;
+  while (g.measureText(state.name.toUpperCase()).width > W - 140 && size > 60) { size -= 4; g.font = `${size}px ${BEBAS}`; }
+  g.fillStyle = '#C6FF00'; g.shadowColor = 'rgba(198,255,0,0.6)'; g.shadowBlur = 34;
+  g.fillText(state.name.toUpperCase(), 64, 160); g.shadowBlur = 0;
+  g.font = `700 28px ${INTER}`; g.fillStyle = '#8B93B0';
+  g.fillText(D.finished ? 'SLUTSTILLING' : `LEADERBOARD  ·  ${D.done}/${ALL_MATCHES.length} KAMPE SPILLET`, 68, 210);
+  // Rækker
+  const top = 246, rowH = 96, gap = 6, x0 = 56, w = W - 112;
+  const medalCol = ['#FFD54A', '#D3DCE8', '#E7A06A'];
+  D.sorted.forEach((s, i) => {
+    const y = top + i * (rowH + gap);
+    const isTop = D.done && s.rank <= 3;
+    if (isTop) { const lg = g.createLinearGradient(x0, 0, x0 + w, 0); lg.addColorStop(0, medalCol[s.rank - 1] + '38'); lg.addColorStop(1, 'rgba(255,255,255,0.04)'); g.fillStyle = lg; }
+    else g.fillStyle = 'rgba(255,255,255,0.05)';
+    rr(g, x0, y, w, rowH, 22); g.fill();
+    if (isTop) { g.strokeStyle = medalCol[s.rank - 1] + '88'; g.lineWidth = 2; rr(g, x0, y, w, rowH, 22); g.stroke(); }
+    // Placering
+    g.fillStyle = isTop ? medalCol[s.rank - 1] : 'rgba(255,255,255,0.1)';
+    g.beginPath(); g.arc(x0 + 56, y + rowH / 2, 30, 0, Math.PI * 2); g.fill();
+    g.fillStyle = isTop ? '#0a0f00' : '#C8CFE6'; g.font = `46px ${BEBAS}`; g.textAlign = 'center';
+    g.fillText(D.done ? String(s.rank) : '–', x0 + 56, y + rowH / 2 + 16);
+    // Navn + statistik
+    g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.font = `700 38px ${INTER}`;
+    g.fillText(state.players[s.id], x0 + 112, y + 46);
+    g.fillStyle = '#8B93B0'; g.font = `500 22px ${INTER}`;
+    g.fillText(`${s.played} kampe  ·  ${s.won} sejre  ·  ${signed(s.diff)} partier  ·  ${pct(s.winRate)}`, x0 + 112, y + 77);
+    // Point
+    g.textAlign = 'right'; g.fillStyle = D.done && s.rank === 1 ? '#C6FF00' : '#FFFFFF'; g.font = `78px ${BEBAS}`;
+    g.fillText(String(s.gw), x0 + w - 78, y + 72);
+    g.fillStyle = '#8B93B0'; g.font = `24px ${BEBAS}`; g.fillText('PTS', x0 + w - 28, y + 70);
+    g.textAlign = 'left';
+  });
+  // Footer
+  g.fillStyle = '#545c7a'; g.font = `500 22px ${INTER}`;
+  g.fillText(`${new Date().toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  Point = vundne partier`, 60, H - 34);
+  g.textAlign = 'right'; g.fillStyle = '#C6FF00'; g.font = `700 22px ${INTER}`; g.fillText('🎾 PADEL', W - 60, H - 34);
+  return c;
+}
+
+function standingsText() {
+  const D = derive();
+  const lines = [`🎾 ${state.name} – ${D.finished ? 'SLUTSTILLING' : `stilling efter ${D.done}/${ALL_MATCHES.length} kampe`}`, ''];
+  D.sorted.forEach(s => lines.push(`${D.done ? medal(s.rank) : '•'} ${state.players[s.id]} – ${s.gw} point (${s.won}V/${s.lost}T, ${signed(s.diff)})`));
+  return lines.join('\n');
+}
+
+async function openShareModal() {
+  const modal = openModal(`<h3 class="modal-title">Del leaderboard</h3>
+    <div id="shareHost"><div class="share-loading">Genererer billede…</div></div>
+    <div class="sm-actions">
+      <button class="btn primary block" data-s="share" hidden>📤 Del billede</button>
+      <button class="btn ghost block" data-s="download">⬇️ Gem billede</button>
+      <button class="btn ghost block" data-s="text">📋 Kopiér som tekst</button>
+    </div>`, { cls: 'share' });
+  const canvas = await makeShareCanvas();
+  const url = canvas.toDataURL('image/png');
+  $('#shareHost', modal.el).innerHTML = `<img class="share-img" src="${url}" alt="Leaderboard som billede">`;
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  const file = new File([blob], `${slug(state.name)}-leaderboard.png`, { type: 'image/png' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  $('[data-s="share"]', modal.el).hidden = !canShare;
+  modal.el.addEventListener('click', async e => {
+    const a = e.target.closest('[data-s]')?.dataset.s;
+    if (a === 'share') { try { await navigator.share({ files: [file], title: state.name, text: `${state.name} – leaderboard 🎾` }); } catch (err) {} }
+    if (a === 'download') { download(file.name, blob); toast('⬇️ Billedet er gemt'); }
+    if (a === 'text') { toast((await copyText(standingsText())) ? '📋 Stillingen er kopieret' : 'Kunne ikke kopiere'); }
+  });
+}
+
+function exportJSON() {
+  const data = { app: 'padel-cup', exported: new Date().toISOString(), ...state };
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  download(`${slug(state.name)}-backup-${stamp}.json`, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  toast('⬇️ Backup eksporteret');
+}
+
+function openImportModal() {
+  const modal = openModal(`<h3 class="modal-title">Importér data</h3>
+    <p class="modal-text">Vælg en backup-fil (.json) eller indsæt JSON-teksten herunder. <b>Den nuværende turnering bliver overskrevet.</b></p>
+    <button class="btn ghost block" data-i="file">📁 Vælg fil</button>
+    <textarea class="inp" id="importText" placeholder='{"app":"padel-cup", ...}' style="margin-top:12px"></textarea>
+    <div class="sm-actions"><button class="btn primary block" data-i="paste">Importér indsat tekst</button></div>`, { cls: 'import' });
+  modal.el.addEventListener('click', e => {
+    const a = e.target.closest('[data-i]')?.dataset.i;
+    if (a === 'file') { modal.close(); $('#importFile').click(); }
+    if (a === 'paste') { const txt = $('#importText', modal.el).value.trim(); if (txt) { modal.close(); importText(txt); } }
+  });
+}
+
+async function importText(txt) {
+  let raw;
+  try { raw = JSON.parse(txt); } catch (e) { toast('⚠️ Filen er ikke gyldig JSON'); return; }
+  if (!raw || typeof raw !== 'object' || (!raw.results && !raw.players)) { toast('⚠️ Det ligner ikke en padel-backup'); return; }
+  const next = sanitizeState(raw);
+  const n = Logic.doneCount(next.results);
+  const ok = await confirmDialog({ title: 'Importér backup?', text: `Backuppen indeholder "${esc(next.name)}" med ${n} spillede kampe. Den nuværende turnering overskrives.${syncNote()}`, ok: 'Importér' });
+  if (!ok) return;
+  state = next; commit(); renderSettings(); Sync.pushAll();
+  toast(`✓ Importeret – ${n} kampe indlæst`);
+}
+
+/* =====================================================================
+   12b. LIVE-SYNC MELLEM TELEFONER (Firebase Realtime Database via REST)
+   - Ingen SDK: vi lytter med EventSource (server-sent events) og skriver med fetch PUT.
+   - Hver kamp gemmes for sig (cups/<kode>/results/r1c1), så to telefoner kan
+     indtaste forskellige kampe samtidig uden at overskrive hinanden.
+   - Ændringer lavet offline lægges i kø og sendes, når der er net igen.
+   ===================================================================== */
+const SYNC_KEY = 'padelcup.sync', PENDING_KEY = 'padelcup.pending', DEVICE_KEY = 'padelcup.device';
+
+/** Accepterer kun Firebase-adresser (og localhost til test). Returnerer origin eller null. */
+function normalizeDb(input) {
+  let s = String(input || '').trim();
+  if (!s) return null;
+  if (!/^https?:\/\//i.test(s)) s = (/^(localhost|127\.0\.0\.1)([:/]|$)/i.test(s) ? 'http://' : 'https://') + s;
+  let u;
+  try { u = new URL(s); } catch (e) { return null; }
+  const local = /^(localhost|127\.0\.0\.1)$/i.test(u.hostname);
+  if (!local && (u.protocol !== 'https:' || !/(\.firebaseio\.com|\.firebasedatabase\.app)$/i.test(u.hostname))) return null;
+  return u.origin;
+}
+const normalizeCup = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const metaOf = () => ({ name: state.name, players: [...state.players], roundMinutes: state.settings.roundMinutes, updated: Date.now() });
+const syncNote = () => (Sync.active ? ' Ændringen gælder for alle forbundne telefoner.' : '');
+let metaTimer = 0;
+function writeMetaSoon(ms = 500) { clearTimeout(metaTimer); metaTimer = setTimeout(() => Sync.write('meta', metaOf()), ms); }
+
+/** Bygger app-state ud fra den fælles database (+ lokale ikke-sendte ændringer). */
+function remoteToState(v, cur) {
+  const meta = v.meta || {};
+  const players = Array.isArray(meta.players) ? meta.players
+    : meta.players && typeof meta.players === 'object' ? Object.keys(meta.players).sort((a, b) => a - b).map(k => meta.players[k]) : null;
+  const results = {};
+  for (const [id, r] of Object.entries(v.results || {})) {
+    if (r && typeof r === 'object') results[id] = { ...r, log: Array.isArray(r.log) ? r.log : r.log ? Object.values(r.log) : [] };
+  }
+  return sanitizeState({
+    name: meta.name || cur.name,
+    players: players || cur.players,
+    results,
+    settings: { ...cur.settings, roundMinutes: meta.roundMinutes || cur.settings.roundMinutes },
+    timer: v.timer ? { endsAt: v.timer.endsAt ?? null, remaining: v.timer.remaining, firedFor: cur.timer.firedFor } : cur.timer,
+  });
+}
+
+/** Fortæl om kampe der blev færdige på en ANDEN telefon. */
+function announceRemote(before, next) {
+  const now = Date.now();
+  let newDone = 0;
+  for (const m of ALL_MATCHES) {
+    if (now - (Sync.touched[m.id] || 0) < 8000) continue; // egne ændringer
+    const a = before.results[m.id], b = next.results[m.id];
+    if (Logic.isDone(b) && !(Logic.isDone(a) && a.a === b.a && a.b === b.b)) {
+      newDone++;
+      toast(`📣 Bane ${m.court}: ${teamPlain(m[Logic.winnerSide(b)])} vandt ${Math.max(b.a, b.b)}-${Math.min(b.a, b.b)}`, 4000);
+    }
+  }
+  if (newDone) { Confetti.burst({ x: 0.5, y: 0, count: 80, angle: Math.PI / 2, spread: 2.2, power: 0.6 }); haptic([20, 40, 20]); }
+  if (Logic.doneCount(next.results) === ALL_MATCHES.length && Logic.doneCount(before.results) < ALL_MATCHES.length) setTimeout(showCelebration, 1200);
+}
+
+const Sync = {
+  db: null, cup: null, es: null, mirror: null, pending: {}, ready: false, mode: 'adopt', announceJoin: false,
+  status: 'off', error: '', offset: 0, flushing: false, retryFlush: 0, retryConn: 0, hbTimer: 0, applyTimer: 0, touched: {},
+  device: (() => {
+    try { let d = localStorage.getItem(DEVICE_KEY); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem(DEVICE_KEY, d); } return d; }
+    catch (e) { return Math.random().toString(36).slice(2, 10); }
+  })(),
+  get active() { return !!(this.db && this.cup); },
+  now() { return Date.now() + this.offset; },
+  url(p = '') { return `${this.db}/cups/${this.cup}${p ? '/' + p : ''}.json`; },
+  savedConfig() { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}; } catch (e) { return {}; } },
+
+  /** Starter sync ud fra: invitationslink (?cup=…&db=…) > gemt opsætning > BUILTIN_SYNC. */
+  init() {
+    const cfg = this.savedConfig();
+    const q = new URLSearchParams(location.search);
+    const linkCup = normalizeCup(q.get('cup'));
+    const linkDb = normalizeDb(q.get('db')) || (linkCup ? normalizeDb(cfg.db) || normalizeDb(BUILTIN_SYNC.db) : null);
+    if (linkCup && linkDb) {
+      const changed = linkCup !== cfg.cup || linkDb !== cfg.db || !!cfg.off;
+      this.configure(linkDb, linkCup); this.loadPending();
+      return this.connect({ mode: 'adopt', announce: changed });
+    }
+    if (cfg.off) return this.setStatus('off');
+    const builtin = normalizeDb(BUILTIN_SYNC.db);
+    const db = normalizeDb(cfg.db) || builtin;
+    const cup = normalizeCup(cfg.cup) || (db && db === builtin ? normalizeCup(BUILTIN_SYNC.cup) : '');
+    if (db && cup) { this.configure(db, cup); this.loadPending(); this.connect({ mode: 'adopt' }); }
+    else this.setStatus('off');
+  },
+  configure(db, cup) {
+    if (db !== this.db || cup !== this.cup) this.pending = {};
+    this.db = db; this.cup = cup;
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify({ db, cup })); } catch (e) {}
+    this.savePending();
+  },
+  loadPending() {
+    try { const p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); if (p && p.db === this.db && p.cup === this.cup && p.items) this.pending = p.items; } catch (e) {}
+  },
+  savePending() { try { localStorage.setItem(PENDING_KEY, JSON.stringify({ db: this.db, cup: this.cup, items: this.pending })); } catch (e) {} },
+
+  connect({ mode = 'adopt', announce = false } = {}) {
+    this.closeStream();
+    if (!this.active) return this.setStatus('off');
+    this.mode = mode; this.announceJoin = announce; this.ready = false; this.mirror = null;
+    this.setStatus('connecting');
+    let es;
+    try { es = new EventSource(this.url()); } catch (e) { return this.setStatus('error', 'Ugyldig database-adresse'); }
+    this.es = es;
+    es.addEventListener('put', e => this.onEvent('put', e.data));
+    es.addEventListener('patch', e => this.onEvent('patch', e.data));
+    const denied = () => { this.closeStream(); this.setStatus('error', 'Adgang nægtet – tjek database-reglerne'); };
+    es.addEventListener('cancel', denied);
+    es.addEventListener('auth_revoked', denied);
+    es.onerror = () => {
+      if (this.es !== es) return;
+      if (es.readyState === EventSource.CLOSED) this.probe();
+      else if (this.status !== 'error') this.setStatus(this.ready ? 'offline' : 'connecting');
+    };
+    clearInterval(this.hbTimer);
+    this.hbTimer = setInterval(() => this.heartbeat(), 25000);
+    this.heartbeat();
+  },
+  /** Når streamen lukker: find ud af om det er manglende net eller manglende adgang. */
+  async probe() {
+    this.closeStream();
+    let wait = 5000;
+    try {
+      const r = await fetch(this.url() + '?shallow=true', { cache: 'no-store' });
+      if (r.status === 401 || r.status === 403) { this.setStatus('error', 'Adgang nægtet – tjek database-reglerne'); wait = 20000; }
+      else if (r.status === 404) { this.setStatus('error', 'Databasen findes ikke – tjek adressen'); wait = 20000; }
+      else this.setStatus('offline');
+    } catch (e) { this.setStatus('offline'); }
+    clearTimeout(this.retryConn);
+    this.retryConn = setTimeout(() => this.connect({ mode: this.mode }), wait);
+  },
+  closeStream() {
+    if (this.es) { this.es.close(); this.es = null; }
+    clearInterval(this.hbTimer); clearTimeout(this.retryConn);
+  },
+  leave() {
+    this.goodbye(); this.closeStream();
+    this.db = null; this.cup = null; this.pending = {}; this.mirror = null; this.ready = false;
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify({ off: true })); localStorage.removeItem(PENDING_KEY); } catch (e) {}
+    this.setStatus('off');
+  },
+
+  onEvent(type, raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch (e) { return; }
+    if (!msg || typeof msg.path !== 'string') return;
+    const { path, data } = msg;
+    if (type === 'put') this.mirror = Logic.setAtPath(this.mirror, path, data);
+    else if (data && typeof data === 'object') for (const k of Object.keys(data)) this.mirror = Logic.setAtPath(this.mirror, path.replace(/\/$/, '') + '/' + k, data[k]);
+    // Vores eget nærværs-ping kommer tilbage med serverens tid → beregn urforskel
+    if (path === '/presence/' + this.device && typeof data === 'number') this.offset = data - Date.now();
+    if (this.status !== 'online') this.setStatus('online');
+    // Et fuldt øjebliksbillede (første gang ELLER efter browserens egen genforbindelse) behandles ens
+    if (type === 'put' && path === '/') { this.ready = true; this.onInitial(); return; }
+    if (!this.ready) return;
+    if (path.startsWith('/presence')) { renderSyncPill(); return; }
+    this.scheduleApply();
+  },
+  onInitial() {
+    const m = this.mirror || {};
+    if (this.mode === 'push' || !m.meta) {
+      this.seed(m);
+      if (this.mode === 'push') toast('⚡ Live-turnering oprettet – inviter vennerne!', 3500);
+    } else if (this.announceJoin) {
+      toast(`✓ Forbundet til "${(m.meta && m.meta.name) || 'turneringen'}"`, 3500);
+    }
+    this.mode = 'adopt'; this.announceJoin = false;
+    this.applyMirror(true);
+    this.flush();
+  },
+  /** Ny/tom turnering i databasen: læg de lokale data op, men overskriv aldrig kampe der allerede ligger der. */
+  seed(m) {
+    this.write('meta', metaOf());
+    const remote = m.results || {};
+    for (const [id, r] of Object.entries(state.results)) if (!remote[id]) this.write('results/' + id, r);
+    if (!m.timer) this.write('timer', { endsAt: state.timer.endsAt, remaining: state.timer.remaining });
+  },
+  /** Overskriv hele den fælles turnering med den lokale (ved import og nulstilling). */
+  pushAll() {
+    if (!this.active) return;
+    this.write('meta', metaOf());
+    this.write('results', Object.keys(state.results).length ? state.results : null);
+    this.write('timer', { endsAt: state.timer.endsAt, remaining: state.timer.remaining });
+  },
+  write(path, value) {
+    if (!this.active) return;
+    delete this.pending[path]; // flyt bagerst, så rækkefølgen altid er kronologisk
+    for (const k of Object.keys(this.pending)) if (k.startsWith(path + '/')) delete this.pending[k];
+    this.pending[path] = { v: value === undefined || value === null ? null : JSON.parse(JSON.stringify(value)) };
+    this.savePending();
+    this.flush();
+  },
+  async flush() {
+    if (this.flushing || !this.active) return;
+    this.flushing = true;
+    try {
+      for (;;) {
+        const entries = Object.entries(this.pending);
+        if (!entries.length) break;
+        const [path, item] = entries[0];
+        const r = await fetch(this.url(path), { method: 'PUT', body: JSON.stringify(item.v) });
+        if (r.status === 401 || r.status === 403) { this.setStatus('error', 'Skrivning afvist – tjek database-reglerne'); throw new Error('denied'); }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (this.pending[path] === item) { delete this.pending[path]; this.savePending(); }
+      }
+      if (this.status === 'offline' && this.es && this.es.readyState === 1) this.setStatus('online');
+      else renderSyncPill();
+    } catch (e) {
+      if (this.status !== 'error') this.setStatus('offline');
+      clearTimeout(this.retryFlush);
+      this.retryFlush = setTimeout(() => this.flush(), this.status === 'error' ? 15000 : 4000);
+    } finally { this.flushing = false; }
+  },
+  scheduleApply() { clearTimeout(this.applyTimer); this.applyTimer = setTimeout(() => this.applyMirror(), 60); },
+  /** Den fælles database med lokale, endnu ikke bekræftede ændringer lagt ovenpå. */
+  view() {
+    const v = JSON.parse(JSON.stringify(this.mirror || {}));
+    for (const [path, it] of Object.entries(this.pending)) Logic.setAtPath(v, '/' + path, it.v === null ? null : JSON.parse(JSON.stringify(it.v)));
+    return v;
+  },
+  applyMirror(initial = false) {
+    if (!this.ready) return;
+    const before = state;
+    const next = remoteToState(this.view(), before);
+    if (JSON.stringify(next) === JSON.stringify(before)) { renderSyncPill(); return; }
+    state = next; persist();
+    if (!initial) announceRemote(before, next);
+    renderAll();
+    if (currentTab === 'settings' && !document.activeElement?.closest('#view-settings')) renderSettings();
+  },
+  heartbeat() {
+    if (!this.active || document.hidden) return;
+    fetch(this.url('presence/' + this.device), { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }).catch(() => {});
+  },
+  goodbye() {
+    if (!this.active) return;
+    try { fetch(this.url('presence/' + this.device), { method: 'PUT', body: 'null', keepalive: true }).catch(() => {}); } catch (e) {}
+  },
+  watchers() {
+    const p = (this.mirror && this.mirror.presence) || {}, now = this.now();
+    return Object.values(p).filter(t => typeof t === 'number' && now - t < 70000).length;
+  },
+  onVisibility() {
+    if (!this.active) return;
+    if (document.hidden) this.goodbye();
+    else { if (!this.es || this.es.readyState === EventSource.CLOSED) this.connect({ mode: this.mode }); else this.heartbeat(); this.flush(); }
+  },
+  inviteLink() {
+    const u = new URL(location.href);
+    u.search = ''; u.hash = '';
+    u.searchParams.set('cup', this.cup);
+    if (this.db !== normalizeDb(BUILTIN_SYNC.db)) u.searchParams.set('db', this.db.replace(/^https:\/\//, ''));
+    return u.toString();
+  },
+  setStatus(st, err = '') { this.status = st; this.error = err; renderSyncPill(); },
+};
+
+function renderSyncPill() {
+  const dot = $('#syncDot'), pill = $('#syncPill');
+  if (!dot) return;
+  const st = Sync.active ? Sync.status : 'off';
+  dot.hidden = st === 'off';
+  dot.className = 'sdot ' + st;
+  const n = Sync.watchers();
+  pill.innerHTML = st === 'online' ? (n > 1 ? ` · 👀 ${n}` : '') : st === 'offline' ? ' · <span class="sp-off">offline</span>'
+    : st === 'connecting' ? ' · forbinder…' : st === 'error' ? ' · <span class="sp-off">sync-fejl</span>' : '';
+  $('#logoBtn').title = st === 'off' ? 'Live-sync er slået fra' : `Live-sync: ${st}`;
+  if (currentTab === 'settings') renderSyncCard();
+}
+
+function renderSyncCard() {
+  const el = $('#syncCard');
+  if (!el || el.contains(document.activeElement)) return;
+  if (Sync.active) {
+    const st = Sync.status, n = Sync.watchers(), pend = Object.keys(Sync.pending).length;
+    const label = { connecting: 'Forbinder…', online: 'Live – alle telefoner er synkroniseret', offline: 'Offline – ændringer sendes, når der er net igen', error: Sync.error || 'Fejl' }[st] || '';
+    el.innerHTML = `<h3 class="card-title">Live-sync <small>Fælles turnering for alle</small></h3>
+      <div class="sync-status ${st}"><i class="sd ${st}"></i><div><b>${esc(label)}</b>
+        <small>${n ? `👀 ${n} ${n === 1 ? 'enhed' : 'enheder'} følger med lige nu` : 'Venter på andre enheder'}${pend ? ` · ${pend} ${pend === 1 ? 'ændring' : 'ændringer'} venter` : ''}</small></div></div>
+      <div class="cup-code"><div class="eyebrow">Turneringskode</div><b>${esc(Sync.cup)}</b></div>
+      <div class="btn-stack">
+        <button class="btn primary block" data-action="invite">📤 Inviter vennerne (del link)</button>
+        <button class="btn ghost block" data-action="copy-invite">🔗 Kopiér invitationslink</button>
+        <button class="btn danger block sm" data-action="leave-sync">Afbryd live-sync på denne telefon</button>
+      </div>
+      ${location.protocol === 'file:' ? '<p class="warn">⚠️ Siden er åbnet som en fil. Læg den online (fx Netlify), så vennerne kan åbne invitationslinket.</p>' : ''}`;
+  } else {
+    const cfg = Sync.savedConfig();
+    const prefill = cfg.db || BUILTIN_SYNC.db || '';
+    el.innerHTML = `<h3 class="card-title">Live-sync <small>Slået fra</small></h3>
+      <p class="muted" style="margin-bottom:14px">Forbind alle telefoner til én fælles turnering. Resultater og live-score vises med det samme hos alle – også dem der holder pause.</p>
+      <label class="field"><span>Firebase database-URL</span><input class="inp" id="syncDb" placeholder="https://….firebasedatabase.app" value="${esc(prefill)}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></label>
+      <button class="btn primary block" data-action="create-sync">⚡ Opret live-turnering</button>
+      <div class="or">eller deltag med en kode</div>
+      <div class="join-row"><input class="inp" id="syncCode" placeholder="fx padel-cup-2026-x7k2" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn ghost" data-action="join-sync">Deltag</button></div>
+      <button class="link-btn" data-action="sync-guide">📖 Sådan laver du en gratis database (5 min)</button>`;
+  }
+}
+
+const FIREBASE_RULES = `{
+  "rules": {
+    "cups": {
+      "$cup": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}`;
+
+function openSyncGuide() {
+  const m = openModal(`<h3 class="modal-title">Gratis live-database</h3>
+    <p class="modal-text">Live-sync bruger Googles gratis <b>Firebase Realtime Database</b>. Det tager ca. 5 minutter og kræver kun en Google-konto.</p>
+    <ol class="guide">
+      <li>Gå til <b>console.firebase.google.com</b> og log ind.</li>
+      <li>Klik <b>Opret projekt</b> → giv det et navn (fx <code>padel-cup</code>) → slå Google Analytics fra → <b>Opret</b>.</li>
+      <li>I menuen: <b>Build → Realtime Database</b> → <b>Opret database</b> → vælg <b>Belgien (europe-west1)</b> → <b>Start i låst tilstand</b> → Aktivér.</li>
+      <li>Gå til fanen <b>Regler</b>, slet alt og indsæt reglerne herunder → <b>Udgiv</b>.</li>
+      <li>Kopiér adressen øverst på fanen <b>Data</b> (slutter på <code>firebasedatabase.app</code>) og indsæt den i appen.</li>
+    </ol>
+    <pre class="rules">${esc(FIREBASE_RULES)}</pre>
+    <button class="btn ghost block" data-g="copy">📋 Kopiér reglerne</button>
+    <p class="muted" style="margin-top:14px">💡 <b>Tip:</b> Indsæt også adressen øverst i <code>index.html</code> (<code>BUILTIN_SYNC</code>) før du lægger siden online. Så er alle automatisk forbundet, når de åbner siden – helt uden invitationslink.</p>`);
+  m.el.addEventListener('click', async e => { if (e.target.closest('[data-g="copy"]')) toast((await copyText(FIREBASE_RULES)) ? '📋 Reglerne er kopieret' : 'Kunne ikke kopiere'); });
+}
+
+/* =====================================================================
+   12c. INSTALLÉR SOM APP (PWA)
+   ===================================================================== */
+let deferredInstall = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function renderInstall() {
+  const card = $('#appCard'), banner = $('#installBanner');
+  const standalone = isStandalone();
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('padelcup.installDismissed') === '1'; } catch (e) {}
+  card.innerHTML = standalone
+    ? '<h3 class="card-title">App</h3><p class="muted">✓ Du bruger Padel Cup som app på hjemmeskærmen.</p>'
+    : `<h3 class="card-title">Installér som app</h3>
+       <p class="muted" style="margin-bottom:12px">Læg Padel Cup på hjemmeskærmen – den åbner i fuld skærm som en rigtig app og er lige ved hånden på banen.</p>
+       <button class="btn primary block" data-action="install">📲 Installér app</button>`;
+  banner.hidden = standalone || dismissed || !(deferredInstall || isIOS());
+}
+
+async function installApp() {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    try { await deferredInstall.userChoice; } catch (e) {}
+    deferredInstall = null; renderInstall();
+    return;
+  }
+  const ios = isIOS();
+  openModal(`<h3 class="modal-title">Installér appen</h3>
+    ${location.protocol === 'file:' ? '<p class="warn" style="margin:0 0 14px">⚠️ Siden skal ligge online (https), før den kan installeres. Se guiden til Netlify/GitHub Pages.</p>' : ''}
+    <ol class="guide">${ios
+      ? '<li>Åbn siden i <b>Safari</b>.</li><li>Tryk på <b>Del</b>-knappen (firkant med pil op) nederst.</li><li>Rul ned og vælg <b>Føj til hjemmeskærm</b> → <b>Tilføj</b>.</li>'
+      : '<li>Åbn siden i <b>Chrome</b>.</li><li>Tryk på menuen <b>⋮</b> øverst til højre.</li><li>Vælg <b>Installér app</b> (eller <b>Føj til startskærm</b>).</li>'}</ol>`);
+}
+
+function registerPWA() {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; renderInstall(); });
+  addEventListener('appinstalled', () => { deferredInstall = null; toast('📲 Appen er installeret!'); renderInstall(); });
+  renderInstall();
+}
+
+/* =====================================================================
+   13. NAVIGATION, EVENTS & INIT
+   ===================================================================== */
+let currentTab = 'matches';
+
+function switchTab(tab) {
+  if (!['matches', 'leaderboard', 'stats', 'settings'].includes(tab)) tab = 'matches';
+  currentTab = tab;
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  try { sessionStorage.setItem('padel.tab', tab); } catch (e) {}
+  window.scrollTo(0, 0);
+  const D = derive();
+  if (tab === 'leaderboard') {
+    // Tving layout, så rækkerne står på deres gamle plads – og lad dem så glide på plads
+    void $('#lbRows').offsetHeight;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (currentTab === 'leaderboard') renderLeaderboard(derive()); }));
+  }
+  if (tab === 'stats') renderStats(D);
+  if (tab === 'settings') { renderSyncCard(); renderInstall(); }
+}
+
+function renderAll() {
+  const D = derive();
+  renderHeader(D);
+  renderMatches(D);
+  renderLeaderboard(D);
+  if (currentTab === 'stats') renderStats(D);
+  $('#btnCelebrate').hidden = !D.finished;
+  Timer.render();
+  if (TV.isOpen) TV.render(D);
+  return D;
+}
+
+function editNameInline() {
+  const h = $('#tName');
+  const inp = document.createElement('input');
+  inp.className = 'name-edit'; inp.value = state.name; inp.maxLength = 40;
+  h.replaceWith(inp); inp.focus(); inp.select();
+  let finished = false;
+  const done = save => {
+    if (finished) return; finished = true;
+    if (save && inp.value.trim()) state.name = inp.value.trim().slice(0, 40);
+    inp.replaceWith(h); persist(); renderAll(); renderSettings();
+    if (save) writeMetaSoon(0);
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+  inp.addEventListener('blur', () => done(true));
+}
+
+const actions = {
+  share: () => openShareModal(),
+  tv: () => TV.open(),
+  celebrate: () => showCelebration(),
+  copytext: async () => toast((await copyText(standingsText())) ? '📋 Stillingen er kopieret – indsæt i Messenger/Snap' : 'Kunne ikke kopiere'),
+  export: () => exportJSON(),
+  import: () => openImportModal(),
+  'reset-results': async () => {
+    if (await confirmDialog({ title: 'Slet alle resultater?', text: 'Alle indtastede resultater slettes. Spillernavne og turneringsnavn bevares. Det kan ikke fortrydes – overvej at eksportere en backup først.' + syncNote(), ok: 'Slet resultater', danger: true })) {
+      state.results = {}; Sync.write('results', null); Timer.reset(); commit(); toast('🗑️ Alle resultater er slettet');
+    }
+  },
+  'reset-all': async () => {
+    if (await confirmDialog({ title: 'Nulstil alt?', text: 'Alt nulstilles til standard: resultater, spillernavne, turneringsnavn og indstillinger. Det kan ikke fortrydes.' + syncNote(), ok: 'Nulstil alt', danger: true })) {
+      state = defaultState(); commit(); renderSettings(); Sync.pushAll(); toast('↺ Turneringen er nulstillet');
+    }
+  },
+  install: () => installApp(),
+  'dismiss-install': () => { try { localStorage.setItem('padelcup.installDismissed', '1'); } catch (e) {} renderInstall(); },
+  'sync-guide': () => openSyncGuide(),
+  'create-sync': () => {
+    const db = normalizeDb($('#syncDb')?.value);
+    if (!db) { toast('⚠️ Indsæt en gyldig Firebase-URL (…firebasedatabase.app)', 4000); $('#syncDb')?.focus(); return; }
+    const cup = `${normalizeCup(slug(state.name)).slice(0, 30) || 'padel'}-${Math.random().toString(36).slice(2, 6)}`;
+    Sync.configure(db, cup); Sync.connect({ mode: 'push' }); renderSyncCard();
+  },
+  'join-sync': async () => {
+    const db = normalizeDb($('#syncDb')?.value) || normalizeDb(BUILTIN_SYNC.db);
+    const cup = normalizeCup($('#syncCode')?.value);
+    if (!db) { toast('⚠️ Indsæt først Firebase-URL\'en', 3500); return; }
+    if (!cup) { toast('⚠️ Skriv turneringskoden', 3000); return; }
+    if (Logic.doneCount(state.results) && !(await confirmDialog({ title: 'Deltag i fælles turnering?', text: 'Dine lokale resultater på denne telefon bliver erstattet af den fælles turnering.', ok: 'Deltag' }))) return;
+    Sync.configure(db, cup); Sync.connect({ mode: 'adopt', announce: true }); renderSyncCard();
+  },
+  invite: async () => {
+    const url = Sync.inviteLink();
+    if (navigator.share) { try { await navigator.share({ title: state.name, text: `Følg ${state.name} live 🎾`, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    toast((await copyText(url)) ? '🔗 Link kopieret – send det til vennerne' : url, 4000);
+  },
+  'copy-invite': async () => toast((await copyText(Sync.inviteLink())) ? '🔗 Link kopieret – send det til vennerne' : 'Kunne ikke kopiere'),
+  'leave-sync': async () => {
+    if (await confirmDialog({ title: 'Afbryd live-sync?', text: 'Denne telefon stopper med at synkronisere. Resultaterne bliver liggende lokalt, og de andre kan fortsætte uden dig.', ok: 'Afbryd', danger: true })) { Sync.leave(); renderSyncCard(); toast('Live-sync er afbrudt'); }
+  },
+  selftest: () => {
+    const res = Logic.selfTest(), fail = res.filter(r => !r.ok);
+    openModal(`<h3 class="modal-title">Selvtest</h3>
+      <div class="test-sum ${fail.length ? 'bad' : 'ok'}">${fail.length ? `✗ ${fail.length} af ${res.length} tests fejlede` : `✓ Alle ${res.length} tests bestået`}</div>
+      <div class="test-list">${[...fail, ...res.filter(r => r.ok)].map(r => `<div class="${r.ok ? '' : 'f'}">${r.ok ? '✓' : '✗'} ${esc(r.name)}</div>`).join('')}</div>`);
+  },
+};
+
+function bindEvents() {
+  $('#nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { haptic(5); switchTab(b.dataset.tab); } });
+  $('#tName').addEventListener('click', editNameInline);
+  $('#rounds').addEventListener('click', e => { const b = e.target.closest('[data-match]'); if (b) openScoreModal(b.dataset.match); });
+  $('#liveTicker').addEventListener('click', e => { const b = e.target.closest('[data-match]'); if (b) openScoreModal(b.dataset.match); });
+  $('#logoBtn').addEventListener('click', () => { switchTab('settings'); setTimeout(() => $('#syncCard').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120); });
+
+  // Globale handlinger og profiler
+  document.addEventListener('click', e => {
+    const act = e.target.closest('[data-action]');
+    if (act && actions[act.dataset.action]) { actions[act.dataset.action](); return; }
+    const p = e.target.closest('[data-pid]');
+    if (p && !p.closest('.tv')) openProfile(+p.dataset.pid);
+  });
+
+  // Statistik: fremhæv spiller
+  $('#legend').addEventListener('click', e => {
+    const b = e.target.closest('[data-legend]'); if (!b) return;
+    const id = +b.dataset.legend; statsHighlight = statsHighlight === id ? null : id; applyHighlight();
+  });
+
+  // Timer
+  $('#tToggle').addEventListener('click', () => Timer.toggle());
+  $('#tReset').addEventListener('click', () => Timer.reset());
+  $('#tAdd').addEventListener('click', () => Timer.add(60));
+
+  // Indstillinger
+  $('#setName').addEventListener('change', e => { const v = e.target.value.trim(); if (v) { state.name = v.slice(0, 40); commit(); writeMetaSoon(0); } else e.target.value = state.name; });
+  $('#setMinutes').addEventListener('change', e => {
+    const v = parseInt(e.target.value, 10);
+    if (v >= 1 && v <= 180) { state.settings.roundMinutes = v; if (!Timer.running()) Timer.reset(); persist(); writeMetaSoon(0); Timer.render(); toast(`⏱️ Rundetid: ${v} min`); }
+    else e.target.value = state.settings.roundMinutes;
+  });
+  $('#setSound').addEventListener('change', e => { state.settings.sound = e.target.checked; persist(); if (e.target.checked) { unlockAudio(); if (audioCtx) beep(880, audioCtx.currentTime + 0.02, 0.12); } });
+  $('#setVibrate').addEventListener('change', e => { state.settings.vibrate = e.target.checked; persist(); haptic(30); });
+  $('#playerInputs').addEventListener('input', e => {
+    const inp = e.target.closest('[data-pi]'); if (!inp) return;
+    const i = +inp.dataset.pi, v = inp.value.trim();
+    if (!v) return;
+    state.players[i] = v.slice(0, 18);
+    inp.previousElementSibling.textContent = initials(state.players[i]);
+    persist(); renderAll(); writeMetaSoon();
+  });
+  $('#playerInputs').addEventListener('change', e => { const inp = e.target.closest('[data-pi]'); if (inp && !inp.value.trim()) inp.value = state.players[+inp.dataset.pi]; });
+  $('#importFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f);
+    e.target.value = '';
+  });
+
+  // TV-styring
+  $('#tv').addEventListener('click', e => {
+    if (e.target.closest('[data-tv-close]')) return TV.close();
+    const s = e.target.closest('[data-tv-slide]'); if (s) TV.go(+s.dataset.tvSlide);
+  });
+
+  // Tastatur
+  document.addEventListener('keydown', e => {
+    if (TV.isOpen) {
+      if (e.key === 'Escape') TV.close();
+      if (e.key === 'ArrowRight') TV.go(TV.slide + 1);
+      if (e.key === 'ArrowLeft') TV.go(TV.slide - 1);
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (modalStack.length) modalStack[modalStack.length - 1].close();
+      else document.querySelector('.celebrate [data-a="close"]')?.click();
+    }
+  });
+
+  // Lås lyd op ved første berøring (iOS kræver en brugerhandling)
+  addEventListener('pointerdown', unlockAudio, { once: true });
+
+  // Synk mellem faner på samme enhed (fx TV-fane + indtastningsfane)
+  addEventListener('storage', e => { if (e.key === STORAGE_KEY) { state = loadState(); renderAll(); if (currentTab === 'settings') renderSettings(); } });
+  addEventListener('hashchange', () => { if (location.hash === '#tv' && !TV.isOpen) TV.open(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) Timer.render(); Sync.onVisibility(); });
+  addEventListener('online', () => { if (Sync.active) { if (!Sync.es) Sync.connect({ mode: Sync.mode }); Sync.flush(); } });
+  addEventListener('pagehide', () => Sync.goodbye());
+  let rsz = 0;
+  addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (currentTab === 'stats') renderStats(derive()); }, 200); });
+}
+
+function init() {
+  bindEvents();
+  Sync.init();
+  renderSettings();
+  let tab = 'matches';
+  try { tab = sessionStorage.getItem('padel.tab') || 'matches'; } catch (e) {}
+  renderAll();
+  switchTab(tab);
+  setInterval(() => { Timer.tick(); TV.tick(); }, 250);
+  if (location.hash === '#tv') TV.open();
+  registerPWA();
+  // Rul til den aktuelle runde på telefonen
+  const cur = Logic.currentRound(state.results);
+  if (tab === 'matches' && cur && cur > 1 && innerWidth < 760) setTimeout(() => $(`#round-${cur}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+}
+
+init();
+</script>
+</body>
+</html>
