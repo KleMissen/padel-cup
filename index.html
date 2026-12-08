@@ -374,6 +374,17 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px}
 .roster .rx:hover{color:#ff6aa8;background:rgba(255,46,136,.12)}
 .roster .undo{flex:none;font-size:11.5px;font-weight:800;color:var(--lime);padding:0 6px}
 .roster .crown-tag{flex:none;width:30px;text-align:center}
+.av.spec-av{background:#3a4160;color:#fff;box-shadow:0 0 0 2px rgba(5,7,15,.9)}
+.role-spectator .m-state.todo{display:none}
+.role-spectator .match{cursor:default}
+.spec-title{margin:6px 0 8px;display:flex;align-items:baseline;gap:8px}
+.spec-title small{font-family:var(--font-b);font-size:12px;color:var(--dim);letter-spacing:0;text-transform:none;font-weight:600}
+.spec-empty{grid-column:1/-1;font-size:13.5px;margin:0}
+.roster .rx.up{color:var(--lime)}
+.roster .mv-tag{flex:none;font-size:13px}
+.seg{display:flex;gap:6px;margin:-6px 0 14px;align-items:center;font-size:13px;color:var(--muted)}
+.seg button{padding:7px 12px;border-radius:999px;font-weight:700;font-size:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--muted)}
+.seg button.on{background:var(--lime);border-color:var(--lime);color:#05070f}
 .av.new-av{background:rgba(198,255,0,.18);color:var(--lime);box-shadow:none}
 .add-row{display:flex;gap:8px;margin-bottom:14px}
 .add-row .inp{flex:1;min-width:0}
@@ -874,7 +885,10 @@ pre.rules{background:#05070f;border:1px solid rgba(255,255,255,.1);border-radius
       <div class="glass card-pad" id="teamCard">
         <h3 class="card-title">Spillere &amp; hold <small id="teamSub"></small></h3>
         <div class="roster" id="roster"></div>
-        <div class="add-row"><input class="inp" id="addName" placeholder="Navn på ny spiller" maxlength="18" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="btn ghost" data-team="add">+ Tilføj</button></div>
+        <h4 class="mini-title spec-title">👀 Tilskuere <small>kan se alt, men ikke taste scorer</small></h4>
+        <div class="roster" id="specList"></div>
+        <div class="add-row"><input class="inp" id="addName" placeholder="Navn" maxlength="18" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="btn ghost" data-team="add">+ Tilføj</button></div>
+        <div class="seg"><span>Tilføj som:</span><button class="on" data-addrole="player">🎾 Spiller</button><button data-addrole="spectator">👀 Tilskuer</button></div>
         <div class="fmt-row">
           <label class="field"><span>Baner</span><select class="inp" id="teamCourts"></select></label>
           <label class="field"><span>Runder</span><input class="inp" id="teamRounds" type="number" min="1" max="20" inputmode="numeric"></label>
@@ -1284,6 +1298,20 @@ const Logic = {
     return out;
   },
 
+  /** Tilskuere: [{ name, uid }] – renset for dubletter og ugyldige værdier. */
+  cleanSpectators(raw, max = 50) {
+    const arr = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? Object.keys(raw).sort((a, b) => a - b).map(k => raw[k]) : [];
+    const out = [], uids = new Set(), names = new Set();
+    for (const x of arr) {
+      if (!x || typeof x !== 'object' || typeof x.name !== 'string' || typeof x.uid !== 'string') continue;
+      const name = x.name.trim().slice(0, 18), key = Logic.normName(name);
+      if (!name || !/^[a-z0-9]{1,12}$/.test(x.uid) || uids.has(x.uid) || names.has(key)) continue;
+      uids.add(x.uid); names.add(key); out.push({ name, uid: x.uid });
+      if (out.length >= max) break;
+    }
+    return out;
+  },
+
   /** Selvtest – kører altid på standardturneringen (10 spillere), uanset hvad der er aktivt. */
   selfTest() {
     const prev = [SCHEDULE, N_PLAYERS];
@@ -1406,6 +1434,12 @@ const Logic = {
     t('Billeder: farlige værdier afvises (script, SVG, CSS-indsprøjtning)', !cp.p4 && !cp.p5 && !cp.p6);
     t('Billeder: tomt/ugyldigt input giver tomt objekt', Object.keys(Logic.cleanPhotos(null)).length === 0 && Object.keys(Logic.cleanPhotos('x')).length === 0);
 
+    // --- Tilskuere ---
+    const sp = Logic.cleanSpectators([{ name: ' Mor ', uid: 'abc1' }, { name: 'mor', uid: 'abc2' }, { name: 'Far', uid: 'abc1' }, { name: '', uid: 'x1' }, { name: 'Bo', uid: 'UPPER' }, null, { name: 'Lis', uid: 'l1' }]);
+    t('Tilskuere: navne trimmes og dubletter (navn/id) fjernes', sp.length === 2 && sp[0].name === 'Mor' && sp[1].name === 'Lis');
+    t('Tilskuere: Firebase-objekt med talnøgler læses som liste', Logic.cleanSpectators({ 0: { name: 'A', uid: 'a' }, 1: { name: 'B', uid: 'b' } }).length === 2);
+    t('Tilskuere: ugyldigt input giver tom liste', Logic.cleanSpectators('x').length === 0 && Logic.cleanSpectators(null).length === 0);
+
     // --- Holdgenerator ---
     const check = (n, courts, rounds, seed = 7) => {
       const sc = Logic.makeSchedule(n, courts, rounds, seed);
@@ -1457,7 +1491,7 @@ const pcolor = id => PLAYER_COLORS[id % PLAYER_COLORS.length];
 function defaultState() {
   return {
     v: 1, name: DEFAULT_NAME, players: [...DEFAULT_PLAYERS], pids: DEFAULT_PLAYERS.map((_, i) => 'p' + i), schedule: DEFAULT_SCHEDULE,
-    results: {}, photos: {},
+    results: {}, photos: {}, spectators: [],
     settings: { roundMinutes: 25, sound: true, vibrate: true },
     timer: { endsAt: null, remaining: 25 * 60, firedFor: null }, // endsAt i server-tid (fælles for alle telefoner)
   };
@@ -1496,6 +1530,8 @@ function sanitizeState(raw) {
     if (typeof raw.settings.vibrate === 'boolean') s.settings.vibrate = raw.settings.vibrate;
   }
   s.photos = Logic.cleanPhotos(raw.photos, n);
+  const playerKeys = new Set(s.players.map(Logic.normName));
+  s.spectators = Logic.cleanSpectators(raw.spectators).filter(x => !s.pids.includes(x.uid) && !playerKeys.has(Logic.normName(x.name)));
   s.timer.remaining = s.settings.roundMinutes * 60;
   if (raw.timer && typeof raw.timer === 'object') {
     s.timer.endsAt = Number.isFinite(raw.timer.endsAt) ? raw.timer.endsAt : null;
@@ -1552,7 +1588,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nm = id => esc(state.players[id]);
-const initials = name => (name.trim().split(/\s+/).length > 1 ? name.trim().split(/\s+/).map(w => w[0]).join('') : name.trim().slice(0, 2)).slice(0, 2).toUpperCase();
+const initials = raw => { const name = String(raw ?? '?').trim() || '?'; return (name.split(/\s+/).length > 1 ? name.split(/\s+/).map(w => w[0]).join('') : name.slice(0, 2)).slice(0, 2).toUpperCase(); };
 const teamNames = ids => ids.map(nm).join(' <i>&amp;</i> ');
 const teamPlain = ids => ids.map(id => state.players[id]).join(' & ');
 const pct = x => Math.round(x * 100) + '%';
@@ -1897,6 +1933,7 @@ function confirmDialog({ title, text, ok = 'Bekræft', danger = false }) {
 
 /* ---------- Indtast resultat (med live-tælling) ---------- */
 function openScoreModal(matchId) {
+  if (Auth.isSpectator()) { toast('👀 Du er tilskuer – det er kun spillerne, der kan taste scorer'); return; }
   const m = ALL_MATCHES.find(x => x.id === matchId);
   if (!m) return;
   const ex = state.results[matchId];
@@ -2533,7 +2570,7 @@ function normalizeDb(input) {
   return u.origin;
 }
 const normalizeCup = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-const metaOf = () => ({ name: state.name, players: [...state.players], pids: [...state.pids], schedule: state.schedule, roundMinutes: state.settings.roundMinutes, updated: Date.now() });
+const metaOf = () => ({ name: state.name, players: [...state.players], pids: [...state.pids], spectators: state.spectators.map(x => ({ ...x })), schedule: state.schedule, roundMinutes: state.settings.roundMinutes, updated: Date.now() });
 const syncNote = () => (Sync.active ? ' Ændringen gælder for alle forbundne telefoner.' : '');
 let metaTimer = 0;
 function writeMetaSoon(ms = 500) { clearTimeout(metaTimer); metaTimer = setTimeout(() => Sync.write('meta', metaOf()), ms); }
@@ -2551,6 +2588,7 @@ function remoteToState(v, cur) {
     name: meta.name || cur.name,
     players: players || cur.players,
     pids: meta.pids || (players ? null : cur.pids),
+    spectators: v.meta ? meta.spectators || [] : cur.spectators,
     schedule: meta.schedule || (players && players.length !== cur.players.length ? null : cur.schedule),
     results,
     photos: v.photos || {},
@@ -2762,7 +2800,7 @@ const Sync = {
     if (JSON.stringify(next) === JSON.stringify(before)) { renderSyncPill(); return; }
     state = next; persist();
     if (!initial) announceRemote(before, next);
-    renderAll();
+    applyRole(); renderAll();
     if (currentTab === 'settings' && !document.activeElement?.closest('#view-settings')) renderSettings();
   },
   heartbeat() {
@@ -2932,9 +2970,19 @@ function renderTeamCard(force = false) {
       ${r.old !== null ? `<span class="photo-edit" data-set-photo="${r.old}" title="Skift billede">${avatar(r.old, 'sm')}</span>` : '<span class="av sm new-av">+</span>'}
       <input type="text" maxlength="18" value="${esc(r.name)}" data-ri="${i}" aria-label="Spiller ${i + 1}" autocomplete="off" ${r.removed ? 'disabled' : ''}>
       ${r.old === ADMIN_ID ? '<span class="crown-tag" title="Admin">👑</span>'
-        : r.removed ? `<button class="undo" data-team="undo" data-ri="${i}">Fortryd</button>`
+        : r.removed ? `${r.toSpec ? '<span class="mv-tag" title="Bliver tilskuer">👀</span>' : ''}<button class="undo" data-team="undo" data-ri="${i}">Fortryd</button>`
         : `<button class="rx" data-team="del" data-ri="${i}" aria-label="Slet ${esc(r.name)}">✕</button>`}
     </div>`).join('');
+  const promoting = new Set(d.rows.filter(r => r.fromSpec).map(r => r.uid));
+  $('#specList').innerHTML = state.spectators.length ? state.spectators.map((sp, i) => {
+    const up = promoting.has(sp.uid);
+    return `<div class="pin ${up ? 'removed' : ''}">
+      <span class="av sm spec-av">${esc(initials(sp.name))}</span>
+      <input type="text" maxlength="18" value="${esc(sp.name)}" data-si="${i}" aria-label="Tilskuer ${i + 1}" autocomplete="off" ${up ? 'disabled' : ''}>
+      ${up ? `<span class="mv-tag" title="Bliver spiller">🎾</span><button class="undo" data-team="unpromote" data-si="${i}">Fortryd</button>`
+        : `<button class="rx up" data-team="promote" data-si="${i}" title="Gør til spiller" aria-label="Gør ${esc(sp.name)} til spiller">↑</button><button class="rx" data-team="sdel" data-si="${i}" aria-label="Slet ${esc(sp.name)}">✕</button>`}
+    </div>`;
+  }).join('') : '<p class="muted spec-empty">Ingen tilskuere endnu. Tilføj dem herunder – de logger ind med navn og party-kode.</p>';
   renderTeamFormat();
 }
 
@@ -2965,17 +3013,48 @@ function bindTeamCard() {
     const ph = e.target.closest('[data-set-photo]'); if (ph) { e.preventDefault(); return pickPhoto(+ph.dataset.setPhoto); }
     const b = e.target.closest('[data-team]'); if (!b) return;
     const d = teamDraft, i = +b.dataset.ri, act = b.dataset.team;
+    const redirty = () => { d.dirty = d.rows.some(r => r.removed || r.old === null); d.autoFmt = true; renderTeamCard(true); };
     if (act === 'del') {
       const r = d.rows[i]; if (!r || r.old === ADMIN_ID) return;
-      if (r.old === null) d.rows.splice(i, 1); else r.removed = true;
-      d.dirty = true; d.autoFmt = true; renderTeamCard(true);
+      if (r.old === null) { d.rows.splice(i, 1); return redirty(); }
+      const m = openModal(`<h3 class="modal-title">Fjern ${esc(r.name)} fra holdene?</h3>
+        <p class="modal-text">Det træder i kraft, når du trykker <b>Lav hold</b>.</p>
+        <div class="sm-actions"><button class="btn ghost block" data-rm="spec">👀 Gør til tilskuer</button><button class="btn danger block" data-rm="del">🗑 Slet helt</button></div>`);
+      m.el.addEventListener('click', ev => {
+        const c = ev.target.closest('[data-rm]')?.dataset.rm; if (!c) return;
+        r.removed = true; r.toSpec = c === 'spec'; m.close(); redirty();
+      });
     }
-    if (act === 'undo') { d.rows[i].removed = false; d.dirty = d.rows.some(r => r.removed || r.old === null); d.autoFmt = true; renderTeamCard(true); }
+    if (act === 'undo') { d.rows[i].removed = false; d.rows[i].toSpec = false; redirty(); }
+    const si = +b.dataset.si, sp = state.spectators[si];
+    if (act === 'promote' && sp) {
+      if (activeRows().length >= MAX_PLAYERS) return toast(`Højst ${MAX_PLAYERS} spillere`);
+      d.rows.push({ name: sp.name, old: null, uid: sp.uid, removed: false, fromSpec: true }); redirty();
+      toast(`🎾 ${sp.name} bliver spiller, når du trykker Lav hold`);
+    }
+    if (act === 'unpromote' && sp) { d.rows = d.rows.filter(r => !(r.fromSpec && r.uid === sp.uid)); redirty(); }
+    if (act === 'sdel' && sp) {
+      state.spectators.splice(si, 1); persist(); writeMetaSoon(0); renderTeamCard(true);
+      toast(`${sp.name} er fjernet som tilskuer`);
+    }
     if (act === 'add') addPlayer();
     if (act === 'make') makeTeams();
   });
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-addrole]'); if (!b) return;
+    addRole = b.dataset.addrole;
+    $$('[data-addrole]', card).forEach(x => x.classList.toggle('on', x === b));
+    $('#addName').placeholder = addRole === 'spectator' ? 'Navn på tilskuer' : 'Navn på ny spiller';
+  });
   $('#addName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPlayer(); } });
   card.addEventListener('input', e => {
+    const sIn = e.target.closest('[data-si]');
+    if (sIn) {
+      const sp = state.spectators[+sIn.dataset.si], v = sIn.value.trim(); if (!sp || !v) return;
+      sp.name = v.slice(0, 18);
+      const av = sIn.parentElement.querySelector('.av'); if (av) av.textContent = initials(sp.name);
+      persist(); writeMetaSoon(); return;
+    }
     const inp = e.target.closest('[data-ri]');
     if (inp) {
       const r = teamDraft.rows[+inp.dataset.ri], v = inp.value.trim(); if (!r || !v) return;
@@ -2993,14 +3072,26 @@ function bindTeamCard() {
     if (e.target.id === 'teamCourts') { teamDraft.courts = +e.target.value; teamDraft.rounds = Logic.defaultRounds(activeRows().length, teamDraft.courts); teamDraft.autoFmt = false; renderTeamFormat(); }
     if (e.target.id === 'teamRounds') e.target.value = teamDraft.rounds;
     const inp = e.target.closest('[data-ri]'); if (inp && !inp.value.trim()) inp.value = teamDraft.rows[+inp.dataset.ri].name;
+    const sIn = e.target.closest('[data-si]'); if (sIn && !sIn.value.trim()) sIn.value = state.spectators[+sIn.dataset.si]?.name || '';
   });
 }
 
+let addRole = 'player';
 function addPlayer() {
   const inp = $('#addName'), name = inp.value.trim().slice(0, 18);
   if (!name) { inp.focus(); return toast('Skriv et navn'); }
+  const key = Logic.normName(name);
+  if (activeRows().some(r => Logic.normName(r.name) === key) || state.spectators.some(x => Logic.normName(x.name) === key))
+    return toast(`Der er allerede en, der hedder ${name}`);
+  if (addRole === 'spectator') {
+    if (state.spectators.length >= 50) return toast('Højst 50 tilskuere');
+    const used = new Set([...state.pids, ...state.spectators.map(x => x.uid)]);
+    let uid; do { uid = newUid(); } while (used.has(uid));
+    state.spectators.push({ name, uid }); persist(); writeMetaSoon(0);
+    inp.value = ''; renderTeamCard(true); inp.focus();
+    return toast(`👀 ${name} er tilføjet som tilskuer – kan logge ind med det samme`);
+  }
   if (activeRows().length >= MAX_PLAYERS) return toast(`Højst ${MAX_PLAYERS} spillere`);
-  if (activeRows().some(r => Logic.normName(r.name) === Logic.normName(name))) return toast(`Der er allerede en spiller, der hedder ${name}`);
   teamDraft.rows.push({ name, old: null, uid: null, removed: false });
   teamDraft.dirty = true; teamDraft.autoFmt = true;
   inp.value = ''; renderTeamCard(true); inp.focus();
@@ -3013,11 +3104,13 @@ async function makeTeams() {
   if (n < MIN_PLAYERS) return toast(`Der skal være mindst ${MIN_PLAYERS} spillere`);
   const names = rows.map(r => Logic.normName(r.name));
   if (new Set(names).size !== names.length) return toast('To spillere har samme navn – ret det først');
-  const removed = d.rows.filter(r => r.removed).map(r => r.name);
+  const removed = d.rows.filter(r => r.removed && !r.toSpec).map(r => r.name);
+  const toSpec = d.rows.filter(r => r.removed && r.toSpec).map(r => r.name);
   const played = Logic.doneCount(state.results) + Object.values(state.results).filter(r => r && !r.done).length;
   const ok = await confirmDialog({ title: 'Lav nye hold?',
     text: `Der laves en ny spilleplan for ${n} spillere på ${d.courts} ${d.courts > 1 ? 'baner' : 'bane'} med ${d.rounds} runder.`
       + (removed.length ? ` ${removed.map(esc).join(', ')} fjernes fra turneringen.` : '')
+      + (toSpec.length ? ` ${toSpec.map(esc).join(', ')} bliver ${toSpec.length > 1 ? 'tilskuere' : 'tilskuer'}.` : '')
       + (played ? ' <b>Alle resultater nulstilles.</b>' : '') + syncNote(),
     ok: '🎲 Lav hold' });
   if (!ok) return;
@@ -3026,7 +3119,9 @@ async function makeTeams() {
   const used = new Set(rows.map(r => r.uid).filter(Boolean));
   const pids = rows.map(r => { if (r.uid) return r.uid; let u; do { u = newUid(); } while (used.has(u)); used.add(u); return u; });
   const schedule = Logic.makeSchedule(n, d.courts, d.rounds, (Date.now() ^ (Math.random() * 1e9)) >>> 0);
-  state = sanitizeState({ ...state, players: rows.map(r => r.name), pids, photos, schedule, results: {},
+  const promoted = new Set(rows.filter(r => r.fromSpec).map(r => r.uid));
+  const spectators = [...state.spectators.filter(x => !promoted.has(x.uid)), ...d.rows.filter(r => r.removed && r.toSpec).map(r => ({ name: r.name, uid: r.uid }))];
+  state = sanitizeState({ ...state, players: rows.map(r => r.name), pids, photos, schedule, spectators, results: {},
     timer: { endsAt: null, remaining: state.settings.roundMinutes * 60, firedFor: null } });
   persist();
   if (Auth.session) Auth.save({ ...Auth.session, pid: pids.indexOf(Auth.session.uid || 'p0') >= 0 ? pids.indexOf(Auth.session.uid || 'p0') : 0, uid: Auth.session.uid || pids[0] });
@@ -3142,12 +3237,14 @@ const Auth = {
     if (tvp && this.required) { this.viewer = tvp; return; }
     try {
       const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (s && normalizeCup(s.cup) === s.cup && Number.isInteger(s.pid) && s.pid >= 0 && s.pid < MAX_PLAYERS) this.session = s;
+      if (s && normalizeCup(s.cup) === s.cup && ((s.role === 'spectator' && typeof s.uid === 'string') || (Number.isInteger(s.pid) && s.pid >= 0 && s.pid < MAX_PLAYERS))) this.session = s;
     } catch (e) {}
   },
   save(s) { this.session = s; try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {} applyRole(); },
   loggedIn() { return !this.required || !!this.session || !!this.viewer; },
   isAdmin() { return !this.required || !!(this.session && this.session.admin); },
+  /** Tilskuere kan se alt, men ikke taste scorer. */
+  isSpectator() { return !!(this.required && this.session && this.session.role === 'spectator'); },
   /** Skifter Marcus sin admin-kode på én telefon, mister de andre telefoner admin-adgangen. */
   check(view) {
     const s0 = this.session, meta = view && view.meta;
@@ -3157,10 +3254,15 @@ const Auth = {
       if (players) {
         const pidsRaw = meta.pids;
         const pids = Array.isArray(pidsRaw) ? pidsRaw : pidsRaw && typeof pidsRaw === 'object' ? Object.keys(pidsRaw).sort((a, b) => a - b).map(k => pidsRaw[k]) : players.map((_, i) => 'p' + i);
-        const uid = s0.uid || pids[s0.pid];
-        const i = pids.indexOf(uid);
-        if (i < 0) { this.logout(); toast('Du er ikke længere med i partyet – log ind igen', 4500); return false; }
-        if (i !== s0.pid || s0.uid !== uid) this.save({ ...s0, pid: i, uid });
+        const specs = Logic.cleanSpectators(meta.spectators);
+        const uid = s0.uid || (s0.role === 'spectator' ? null : pids[s0.pid]);
+        const i = uid ? pids.indexOf(uid) : -1;
+        if (i >= 0) {
+          if (s0.role === 'spectator') { this.save({ ...s0, pid: i, uid, role: 'player' }); toast('🎾 Marcus har gjort dig til spiller – du kan nu taste scorer', 4500); }
+          else if (i !== s0.pid || s0.uid !== uid) this.save({ ...s0, pid: i, uid });
+        } else if (uid && specs.some(x => x.uid === uid)) {
+          if (s0.role !== 'spectator') { this.save({ ...s0, pid: null, uid, role: 'spectator', admin: false, adminHash: null }); toast('👀 Du er nu tilskuer – du kan følge alt, men ikke taste scorer', 4500); }
+        } else { this.logout(); toast('Du er ikke længere med i partyet – log ind igen', 4500); return false; }
       }
     }
     if (!this.session || !this.session.admin) return;
@@ -3181,11 +3283,16 @@ function applyRole() {
   const admin = Auth.isAdmin();
   document.body.classList.toggle('role-player', Auth.required && !admin);
   document.body.classList.toggle('role-viewer', !!Auth.viewer);
+  document.body.classList.toggle('role-spectator', Auth.isSpectator());
   const u = $('#userBtn');
   if (u) {
     const s = Auth.session;
     u.hidden = !(Auth.required && s);
-    if (s) {
+    if (s && s.role === 'spectator') {
+      u.innerHTML = `<span class="av spec-av">${esc(initials(spectatorName(s)))}</span>`;
+      u.classList.remove('admin');
+      u.title = `Logget ind som ${spectatorName(s)} (tilskuer)`;
+    } else if (s) {
       u.innerHTML = avatar(s.pid);
       u.classList.toggle('admin', !!s.admin);
       u.title = `Logget ind som ${state.players[s.pid]}${s.admin ? ' (admin)' : ''}`;
@@ -3195,6 +3302,7 @@ function applyRole() {
   if (!admin && currentTab === 'settings') switchTab('matches');
 }
 
+const spectatorName = s => (state.spectators.find(x => x.uid === s.uid) || {}).name || s.name || 'Tilskuer';
 const adminOnly = fn => (...a) => { if (!Auth.isAdmin()) { toast('🔒 Det er kun Marcus (admin), der kan det'); return; } return fn(...a); };
 
 function playersOf(meta) {
@@ -3223,7 +3331,7 @@ function renderLogin() {
       <div id="lgAdmin"></div>
       <div id="lgMsg" class="login-msg" role="alert"></div>
       <button class="btn primary block" id="lgBtn" type="submit">Log ind</button>
-      <p class="login-foot">Marcus er admin. Alle andre kan indtaste resultater og live-score.</p>
+      <p class="login-foot">Marcus er admin. Spillere kan taste resultater og live-score – tilskuere kan følge med i det hele.</p>
     </form>`;
   const form = $('#loginForm');
   form.addEventListener('submit', e => { e.preventDefault(); doLogin(); });
@@ -3251,12 +3359,19 @@ async function doLogin() {
     const exists = !!meta;
     const players = (exists && playersOf(meta)) || [...state.players];
     const pidList = exists && Array.isArray(meta.pids) && meta.pids.length === players.length ? meta.pids : players.map((_, i) => (exists ? 'p' + i : state.pids[i]));
-    const pid = Logic.matchName(players, name);
-    if (pid < 0) {
+    const specs = exists ? Logic.cleanSpectators(meta.spectators) : [];
+    const everyone = [...players, ...specs.map(x => x.name)];
+    const idx = Logic.matchName(everyone, name);
+    if (idx < 0) {
       msg(`Fandt ikke “${esc(name)}”${exists ? ' i partyet' : ''}. Tryk på dit navn:
-        <div class="pick-names">${players.map(p => `<button type="button" data-pick="${esc(p)}">${esc(p)}</button>`).join('')}</div>`);
+        <div class="pick-names">${everyone.map((p, i) => `<button type="button" data-pick="${esc(p)}">${i >= players.length ? '👀 ' : ''}${esc(p)}</button>`).join('')}</div>`);
       return;
     }
+    if (idx >= players.length) {
+      const sp = specs[idx - players.length];
+      return finishLogin({ cup, rawCode, pid: null, players, uid: sp.uid, role: 'spectator', name: sp.name, admin: false });
+    }
+    const pid = idx;
     if (pid !== ADMIN_ID) {
       if (!exists) { msg(`Der findes intet party med koden <b>${esc(cup)}</b>. Tjek koden – eller spørg Marcus.`); return; }
       return finishLogin({ cup, rawCode, pid, players, uid: pidList[pid], admin: false });
@@ -3294,8 +3409,10 @@ async function doLogin() {
   }
 }
 
-function finishLogin({ cup, rawCode, pid, players, uid = null, admin, adminHash = null, setAdmin = false, create = false }) {
-  try { localStorage.setItem(LAST_LOGIN_KEY, JSON.stringify({ name: players[pid], code: rawCode })); } catch (e) {}
+function finishLogin({ cup, rawCode, pid, players, uid = null, role = 'player', name = null, admin, adminHash = null, setAdmin = false, create = false }) {
+  const spectator = role === 'spectator';
+  const who = spectator ? name : players[pid];
+  try { localStorage.setItem(LAST_LOGIN_KEY, JSON.stringify({ name: who, code: rawCode })); } catch (e) {}
   const prevCup = (() => { try { return (JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}).cup; } catch (e) { return null; } })();
   if (create) {
     // Nyt party: behold navne og indstillinger, men start uden resultater
@@ -3305,14 +3422,14 @@ function finishLogin({ cup, rawCode, pid, players, uid = null, admin, adminHash 
     state = sanitizeState({ ...defaultState(), settings: state.settings, players });
   }
   persist();
-  Auth.save({ cup, pid, uid, admin, adminHash });
+  Auth.save(spectator ? { cup, pid: null, uid, role: 'spectator', name, admin: false, adminHash: null } : { cup, pid, uid, role: 'player', admin, adminHash });
   Sync.configure(normalizeDb(BUILTIN_SYNC.db), cup);
   if (setAdmin) Sync.write('auth', { admin: adminHash });
   Sync.connect({ mode: create ? 'push' : 'adopt' });
   renderLogin(); renderAll(); renderSettings(); switchTab('matches');
-  toast(create ? `⚡ Partyet “${cup}” er oprettet – del koden med de andre` : `👋 Hej ${players[pid]}${admin ? ' – du er admin 👑' : ''}`, 3500);
+  toast(create ? `⚡ Partyet “${cup}” er oprettet – del koden med de andre` : `👋 Hej ${who}${admin ? ' – du er admin 👑' : spectator ? ' – du følger med som tilskuer 👀' : ''}`, 3500);
   if (location.hash === '#tv') TV.open();
-  else askForPhoto(pid, cup);
+  else if (!spectator) askForPhoto(pid, cup);
 }
 
 /** Første gang man logger ind i et party uden billede: tilbyd at vælge et. */
@@ -3335,6 +3452,15 @@ function askForPhoto(pid, cup) {
 
 function openAccount() {
   const s = Auth.session; if (!s) return;
+  if (s.role === 'spectator') {
+    const m = openModal(`<h3 class="modal-title">Din profil</h3>
+      <div class="acct"><span class="av spec-av">${esc(initials(spectatorName(s)))}</span><div><b>${esc(spectatorName(s))}</b><span class="role-tag">👀 Tilskuer</span></div></div>
+      <p class="acct-rights">Du kan følge alt live – kampe, leaderboard, statistik og TV. Det er kun spillerne, der kan taste scorer.</p>
+      <div class="cup-code"><div class="eyebrow">Party-kode</div><b>${esc(s.cup)}</b></div>
+      <div class="sm-actions"><button class="btn danger block" data-acc="out">Log ud</button></div>`);
+    m.el.addEventListener('click', e => { if (e.target.closest('[data-acc="out"]')) { Auth.logout(); toast('Du er logget ud'); } });
+    return;
+  }
   const m = openModal(`<h3 class="modal-title">Din profil</h3>
     <div class="acct"><span class="photo-edit" data-photo="pick" data-photo-pid="${s.pid}">${avatar(s.pid)}<i class="cam">📷</i></span><div><b>${nm(s.pid)}</b><span class="role-tag ${s.admin ? 'admin' : ''}">${s.admin ? '👑 Admin' : 'Spiller'}</span></div></div>
     ${photoButtons(s.pid)}
