@@ -150,6 +150,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px}
 /* Avatar med spillerens farve */
 .av{--c:#C6FF00;width:34px;height:34px;flex:none;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:12px;
   letter-spacing:.02em;color:#05070f;background:var(--c);box-shadow:0 0 0 2px rgba(5,7,15,.9),0 0 16px -3px var(--c)}
+.av{background-position:center;background-size:cover;background-repeat:no-repeat}
 .av.sm{width:26px;height:26px;font-size:10px}
 .av.big{width:58px;height:58px;font-size:19px}
 .av.xl{width:76px;height:76px;font-size:25px}
@@ -502,6 +503,13 @@ body.locked{overflow:hidden}
 .role-player .nav [data-tab="settings"],.role-player .timer-ctrls,.role-player .admin-only{display:none!important}
 .role-player #tName{cursor:default}
 .role-viewer .tv-x{display:none}
+/* ---- Profilbilleder ---- */
+.photo-edit{position:relative;display:inline-grid;cursor:pointer;border-radius:50%}
+.photo-edit .cam{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--lime);color:#05070f;box-shadow:0 0 0 2px #0b1020}
+.photo-btns{display:flex;gap:8px;margin:0 0 16px}
+.photo-btns .btn{flex:1}
+.photo-prev{width:200px;height:200px;margin:6px auto 18px;border-radius:50%;background-size:cover;background-position:center;box-shadow:0 0 0 4px var(--lime),0 0 50px -6px rgba(198,255,0,.7)}
+.photo-hint{text-align:center;color:var(--muted);font-size:14px;margin:-6px 0 16px}
 @media (max-width:420px){.top-actions{gap:6px}.icon-btn{width:38px;height:38px;border-radius:12px}.user-btn .av{width:28px;height:28px}#tName{letter-spacing:1px}}
 .tv-opt{padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
 .tv-opt.best{background:linear-gradient(135deg,rgba(198,255,0,.10),rgba(198,255,0,.02));border-color:rgba(198,255,0,.25)}
@@ -1156,6 +1164,17 @@ const Logic = {
   /** Admin-koden gemmes kun som hash, bundet til partyet. Store/små bogstaver og mellemrum i enderne er ligegyldige. */
   adminHash(cup, code) { return Logic.hash(`padelcup|admin|${cup}|${String(code || '').trim().toLowerCase()}`); },
 
+  /** Profilbilleder: { p0: 'data:image/jpeg;base64,…', … } – alt andet smides væk. */
+  cleanPhotos(raw, n = 10) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (let i = 0; i < n; i++) {
+      const v = raw['p' + i];
+      if (typeof v === 'string' && v.length < 120000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v)) out['p' + i] = v;
+    }
+    return out;
+  },
+
   /** Selvtest – bruges af "Kør selvtest" i appen og af Node-testen. */
   selfTest() {
     const out = [];
@@ -1265,6 +1284,14 @@ const Logic = {
     t('Admin-kode: bundet til partyet', Logic.adminHash('p1', 'kode') !== Logic.adminHash('p2', 'kode'));
     t('Admin-kode: hash er 28 hex-tegn', /^[0-9a-f]{28}$/.test(Logic.adminHash('p1', 'x')));
 
+    // --- Profilbilleder ---
+    const img = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    const cp = Logic.cleanPhotos({ p0: img, p3: img, p12: img, x: img, p4: 'javascript:alert(1)', p5: 'data:image/svg+xml;base64,PHN2Zz4=', p6: img + '"); color:red' });
+    t('Billeder: gyldige JPEG-billeder beholdes', cp.p0 === img && cp.p3 === img);
+    t('Billeder: ukendte nøgler fjernes', !('p12' in cp) && !('x' in cp));
+    t('Billeder: farlige værdier afvises (script, SVG, CSS-indsprøjtning)', !cp.p4 && !cp.p5 && !cp.p6);
+    t('Billeder: tomt/ugyldigt input giver tomt objekt', Object.keys(Logic.cleanPhotos(null)).length === 0 && Object.keys(Logic.cleanPhotos('x')).length === 0);
+
     return out;
   },
 };
@@ -1278,7 +1305,7 @@ const PLAYER_COLORS = ['#C6FF00','#FF2E88','#00D1FF','#FF9F1C','#A78BFA','#2EF2C
 
 function defaultState() {
   return {
-    v: 1, name: DEFAULT_NAME, players: [...DEFAULT_PLAYERS], results: {},
+    v: 1, name: DEFAULT_NAME, players: [...DEFAULT_PLAYERS], results: {}, photos: {},
     settings: { roundMinutes: 25, sound: true, vibrate: true },
     timer: { endsAt: null, remaining: 25 * 60, firedFor: null }, // endsAt i server-tid (fælles for alle telefoner)
   };
@@ -1309,6 +1336,7 @@ function sanitizeState(raw) {
     if (typeof raw.settings.sound === 'boolean') s.settings.sound = raw.settings.sound;
     if (typeof raw.settings.vibrate === 'boolean') s.settings.vibrate = raw.settings.vibrate;
   }
+  s.photos = Logic.cleanPhotos(raw.photos, N_PLAYERS);
   s.timer.remaining = s.settings.roundMinutes * 60;
   if (raw.timer && typeof raw.timer === 'object') {
     s.timer.endsAt = Number.isFinite(raw.timer.endsAt) ? raw.timer.endsAt : null;
@@ -1362,7 +1390,19 @@ const teamNames = ids => ids.map(nm).join(' <i>&amp;</i> ');
 const teamPlain = ids => ids.map(id => state.players[id]).join(' & ');
 const pct = x => Math.round(x * 100) + '%';
 const signed = n => (n > 0 ? '+' + n : String(n));
-const avatar = (id, cls = '') => `<span class="av ${cls}" style="--c:${PLAYER_COLORS[id]}">${esc(initials(state.players[id]))}</span>`;
+const avatar = (id, cls = '') => `<span class="av pp${id} ${cls}" style="--c:${PLAYER_COLORS[id]}">${esc(initials(state.players[id]))}</span>`;
+
+/* Profilbilleder lægges i ét <style>-element (.av.pp3 { background-image… }), så alle
+   avatarer overalt – også dem der allerede er tegnet – skifter billede med det samme. */
+let photoSig = '';
+function renderPhotoCss() {
+  const sig = Object.entries(state.photos).map(([k, v]) => k + v.length + v.slice(-24)).join('|');
+  if (sig === photoSig) return;
+  photoSig = sig;
+  let el = document.getElementById('photoCss');
+  if (!el) { el = document.createElement('style'); el.id = 'photoCss'; document.head.appendChild(el); }
+  el.textContent = Object.entries(state.photos).map(([k, v]) => `.av.pp${k.slice(1)}{background-image:url("${v}");color:transparent}`).join('\n');
+}
 const holderNames = ids => {
   if (!ids.length) return '';
   const n = ids.map(nm);
@@ -1640,7 +1680,7 @@ function renderSettings() {
   $('#setSound').checked = state.settings.sound;
   $('#setVibrate').checked = state.settings.vibrate;
   $('#playerInputs').innerHTML = state.players.map((p, i) =>
-    `<label class="pin">${avatar(i, 'sm')}<input type="text" maxlength="18" value="${esc(p)}" data-pi="${i}" aria-label="Spiller ${i + 1}" autocomplete="off"></label>`).join('');
+    `<label class="pin"><span class="photo-edit" data-set-photo="${i}" title="Skift billede">${avatar(i, 'sm')}</span><input type="text" maxlength="18" value="${esc(p)}" data-pi="${i}" aria-label="Spiller ${i + 1}" autocomplete="off"></label>`).join('');
   renderSyncCard();
   if ($('#appCard').innerHTML === '' || currentTab === 'settings') renderInstall();
 }
@@ -1829,6 +1869,7 @@ function openProfile(pid) {
       <div class="eyebrow">${D.done ? `#${s.rank} i stillingen` : 'Turneringen er ikke startet'}</div>
       <h3 class="prof-name">${nm(pid)}</h3>
       <div class="prof-pts"><b>${s.gw}</b> point · ${s.played}/4 kampe</div></div></div>
+    ${photoButtons(pid)}
     <div class="tiles">
       ${tile('Kampe', `${s.played}/4`)}${tile('Sejre', `${s.won}-${s.lost}`)}${tile('Win-rate', pct(s.winRate))}
       ${tile('Partier +', s.gw)}${tile('Partier −', s.gl)}${tile('Partidiff', signed(s.diff))}
@@ -1842,6 +1883,7 @@ function openProfile(pid) {
     const b = e.target.closest('[data-match]');
     if (b) { modal.close(); setTimeout(() => openScoreModal(b.dataset.match), 200); }
   });
+  bindPhotoButtons(modal, () => { modal.close(); setTimeout(() => openProfile(pid), 200); });
 }
 
 function sparkline(s, latest) {
@@ -2340,6 +2382,7 @@ function remoteToState(v, cur) {
     name: meta.name || cur.name,
     players: players || cur.players,
     results,
+    photos: v.photos || {},
     settings: { ...cur.settings, roundMinutes: meta.roundMinutes || cur.settings.roundMinutes },
     timer: v.timer ? { endsAt: v.timer.endsAt ?? null, remaining: v.timer.remaining, firedFor: cur.timer.firedFor } : cur.timer,
   });
@@ -2494,6 +2537,7 @@ const Sync = {
     const remote = m.results || {};
     for (const [id, r] of Object.entries(state.results)) if (!remote[id]) this.write('results/' + id, r);
     if (!m.timer) this.write('timer', { endsAt: state.timer.endsAt, remaining: state.timer.remaining });
+    if (!m.photos && Object.keys(state.photos).length) this.write('photos', state.photos);
   },
   /** Overskriv hele den fælles turnering med den lokale (ved import og nulstilling). */
   pushAll() {
@@ -2501,6 +2545,7 @@ const Sync = {
     this.write('meta', metaOf());
     this.write('results', Object.keys(state.results).length ? state.results : null);
     this.write('timer', { endsAt: state.timer.endsAt, remaining: state.timer.remaining });
+    this.write('photos', Object.keys(state.photos).length ? state.photos : null);
   },
   write(path, value) {
     if (!this.active || Auth.viewer) return;
@@ -2688,6 +2733,85 @@ function registerPWA() {
 }
 
 /* =====================================================================
+   12c2. PROFILBILLEDER
+   - Billedet beskæres til et kvadrat (midten), skaleres til 192 px og gemmes som
+     JPEG (~10–15 kB) i turneringen, så det synkroniseres til alle telefoner.
+   - Man kan skifte sit eget billede; admin kan skifte alles.
+   ===================================================================== */
+const PHOTO_PX = 192;
+const canEditPhoto = pid => Auth.isAdmin() || !!(Auth.session && Auth.session.pid === pid);
+
+function photoFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        if (!side) throw new Error('tomt billede');
+        const c = document.createElement('canvas'); c.width = c.height = PHOTO_PX;
+        const g = c.getContext('2d');
+        g.fillStyle = '#0b1020'; g.fillRect(0, 0, PHOTO_PX, PHOTO_PX);
+        g.imageSmoothingQuality = 'high';
+        // Midten af billedet – lidt højere end midten på portrætter, hvor ansigtet typisk sidder
+        const sx = (img.naturalWidth - side) / 2;
+        const sy = img.naturalHeight > img.naturalWidth ? (img.naturalHeight - side) * 0.3 : (img.naturalHeight - side) / 2;
+        g.drawImage(img, sx, sy, side, side, 0, 0, PHOTO_PX, PHOTO_PX);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('kan ikke læse')); };
+    img.src = url;
+  });
+}
+
+function setPhoto(pid, dataUrl) {
+  const key = 'p' + pid;
+  if (dataUrl) state.photos[key] = dataUrl; else delete state.photos[key];
+  persist(); renderPhotoCss();
+  Sync.write('photos/' + key, dataUrl || null);
+}
+
+function pickPhoto(pid, after) {
+  if (!canEditPhoto(pid)) return toast('🔒 Du kan kun skifte dit eget billede');
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    let url;
+    try { url = await photoFromFile(f); } catch (e) { return toast('Kunne ikke læse billedet – prøv et andet (JPG eller PNG)', 3500); }
+    const m = openModal(`<h3 class="modal-title">${pid === (Auth.session && Auth.session.pid) ? 'Dit profilbillede' : 'Billede af ' + nm(pid)}</h3>
+      <div class="photo-prev" style="background-image:url('${url}')"></div>
+      <p class="photo-hint">Sådan ser ikonet ud i appen</p>
+      <div class="sm-actions">
+        <button class="btn primary block" data-ph="save">✓ Brug billedet</button>
+        <button class="btn ghost block" data-ph="again">Vælg et andet</button>
+      </div>`);
+    m.el.addEventListener('click', e => {
+      const a = e.target.closest('[data-ph]')?.dataset.ph;
+      if (a === 'save') { setPhoto(pid, url); m.close(); toast('📸 Profilbilledet er gemt'); after && after(); }
+      if (a === 'again') { m.close(); pickPhoto(pid, after); }
+    });
+  });
+  inp.click();
+}
+
+/** Knapper til at vælge/fjerne billede – bruges i "Din profil" og på spillerprofiler. */
+const photoButtons = pid => canEditPhoto(pid) ? `<div class="photo-btns">
+    <button class="btn ghost sm" data-photo="pick" data-photo-pid="${pid}">📷 ${state.photos['p' + pid] ? 'Skift billede' : 'Vælg billede'}</button>
+    ${state.photos['p' + pid] ? `<button class="btn ghost sm" data-photo="remove" data-photo-pid="${pid}">Fjern</button>` : ''}</div>` : '';
+
+/** Håndterer klik på foto-knapperne i en modal; refresh() tegner modalen igen. */
+function bindPhotoButtons(modal, refresh) {
+  modal.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-photo]'); if (!b) return;
+    const pid = +b.dataset.photoPid;
+    if (b.dataset.photo === 'pick') pickPhoto(pid, refresh);
+    if (b.dataset.photo === 'remove' && canEditPhoto(pid)) { setPhoto(pid, null); toast('Billedet er fjernet'); refresh && refresh(); }
+  });
+}
+
+/* =====================================================================
    12d. LOGIN & ROLLER
    - Man logger ind med sit navn + party-koden. Party-koden er partyets nøgle i
      databasen (cups/<kode>), så uden koden kan man hverken se eller ændre noget.
@@ -2863,12 +2987,32 @@ function finishLogin({ cup, rawCode, pid, players, admin, adminHash = null, setA
   renderLogin(); renderAll(); renderSettings(); switchTab('matches');
   toast(create ? `⚡ Partyet “${cup}” er oprettet – del koden med de andre` : `👋 Hej ${players[pid]}${admin ? ' – du er admin 👑' : ''}`, 3500);
   if (location.hash === '#tv') TV.open();
+  else askForPhoto(pid, cup);
+}
+
+/** Første gang man logger ind i et party uden billede: tilbyd at vælge et. */
+function askForPhoto(pid, cup) {
+  const flag = `padelcup.photoAsked.${cup}.${pid}`;
+  try { if (localStorage.getItem(flag)) return; localStorage.setItem(flag, '1'); } catch (e) { return; }
+  setTimeout(() => {
+    if (state.photos['p' + pid] || TV.isOpen || modalStack.length) return;
+    const m = openModal(`<h3 class="modal-title">Vælg et profilbillede</h3>
+      <div class="acct" style="justify-content:center">${avatar(pid, 'xl')}</div>
+      <p class="modal-text" style="text-align:center">Dit billede bliver dit ikon i leaderboardet, på podiet og på TV’et – for alle.</p>
+      <div class="sm-actions"><button class="btn primary block" data-ask="pick">📷 Vælg billede</button><button class="btn ghost block" data-ask="later">Senere</button></div>`);
+    m.el.addEventListener('click', e => {
+      const a = e.target.closest('[data-ask]')?.dataset.ask;
+      if (a === 'pick') { m.close(); pickPhoto(pid); }
+      if (a === 'later') m.close();
+    });
+  }, 1400);
 }
 
 function openAccount() {
   const s = Auth.session; if (!s) return;
   const m = openModal(`<h3 class="modal-title">Din profil</h3>
-    <div class="acct">${avatar(s.pid)}<div><b>${nm(s.pid)}</b><span class="role-tag ${s.admin ? 'admin' : ''}">${s.admin ? '👑 Admin' : 'Spiller'}</span></div></div>
+    <div class="acct"><span class="photo-edit" data-photo="pick" data-photo-pid="${s.pid}">${avatar(s.pid)}<i class="cam">📷</i></span><div><b>${nm(s.pid)}</b><span class="role-tag ${s.admin ? 'admin' : ''}">${s.admin ? '👑 Admin' : 'Spiller'}</span></div></div>
+    ${photoButtons(s.pid)}
     <p class="acct-rights">${s.admin ? 'Du kan styre alt: indstillinger, timer, navne og resultater.' : 'Du kan indtaste resultater og live-score i alle kampe. Indstillinger og timer styres af Marcus.'}</p>
     <div class="cup-code"><div class="eyebrow">Party-kode</div><b>${esc(s.cup)}</b></div>
     <div class="sm-actions">
@@ -2884,6 +3028,7 @@ function openAccount() {
     }
     if (a === 'pin') { m.close(); changeAdminCode(); }
   });
+  bindPhotoButtons(m, () => { m.close(); setTimeout(openAccount, 200); });
 }
 
 function changeAdminCode() {
@@ -2936,6 +3081,7 @@ function renderAll() {
   $('#btnCelebrate').hidden = !D.finished;
   Timer.render();
   if (TV.isOpen) TV.render(D);
+  renderPhotoCss();
   applyRole();
   return D;
 }
@@ -3054,9 +3200,10 @@ function bindEvents() {
     const i = +inp.dataset.pi, v = inp.value.trim();
     if (!v) return;
     state.players[i] = v.slice(0, 18);
-    inp.previousElementSibling.textContent = initials(state.players[i]);
+    inp.parentElement.querySelector('.av').textContent = initials(state.players[i]);
     persist(); renderAll(); writeMetaSoon();
   });
+  $('#playerInputs').addEventListener('click', e => { const b = e.target.closest('[data-set-photo]'); if (b) { e.preventDefault(); pickPhoto(+b.dataset.setPhoto); } });
   $('#playerInputs').addEventListener('change', e => { const inp = e.target.closest('[data-pi]'); if (inp && !inp.value.trim()) inp.value = state.players[+inp.dataset.pi]; });
   $('#importFile').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
