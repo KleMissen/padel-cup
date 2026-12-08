@@ -466,6 +466,9 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px}
 /* Del-billede */
 .share-img{width:100%;border-radius:16px;display:block;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -20px rgba(0,0,0,.9)}
 .share-loading{aspect-ratio:4/5;display:grid;place-items:center;color:var(--muted);border-radius:16px;background:rgba(255,255,255,.04)}
+.cast-box{padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(198,255,0,.10),rgba(198,255,0,.02));border:1px solid rgba(198,255,0,.25);margin-bottom:18px}
+.cast-note{margin:10px 2px 0;color:var(--muted);font-size:13px;line-height:1.45}
+.share-head{font-family:var(--font-d);font-size:20px;letter-spacing:.5px;margin:0 0 10px;color:#fff}
 textarea.inp{height:150px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical}
 .test-list{max-height:46vh;overflow:auto;font-size:13px;display:grid;gap:3px;margin-top:10px}
 .test-list div{padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.03)}
@@ -650,7 +653,7 @@ pre.rules{background:#05070f;border:1px solid rgba(255,255,255,.1);border-radius
     </div>
   </div>
   <div class="top-actions">
-    <button class="icon-btn" data-action="share" title="Del leaderboard som billede" aria-label="Del">
+    <button class="icon-btn" data-action="share" title="Del / vis på TV (Chromecast, AirPlay)" aria-label="Del eller vis på TV">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v14"/></svg>
     </button>
     <button class="icon-btn" data-action="tv" title="TV-/storskærmstilstand" aria-label="TV-tilstand">
@@ -2068,25 +2071,79 @@ function standingsText() {
 }
 
 async function openShareModal() {
-  const modal = openModal(`<h3 class="modal-title">Del leaderboard</h3>
+  const casting = !!Cast.conn;
+  const modal = openModal(`<h3 class="modal-title">Del &amp; vis på TV</h3>
+    <div class="cast-box">
+      <button class="btn primary block" data-s="cast">${casting ? '⏹ Stop TV-visning' : isIOS() ? '📺 AirPlay til TV' : '📺 Cast til TV'}</button>
+      <p class="cast-note">${casting ? 'TV’et viser live-turneringen lige nu.' : 'TV’et viser stilling, kampe og timer – og opdaterer live, mens I taster scorer ind.'}</p>
+    </div>
+    <div class="share-head">Del som billede</div>
     <div id="shareHost"><div class="share-loading">Genererer billede…</div></div>
     <div class="sm-actions">
-      <button class="btn primary block" data-s="share" hidden>📤 Del billede</button>
+      <button class="btn ghost block" data-s="share" hidden>📤 Del billede</button>
       <button class="btn ghost block" data-s="download">⬇️ Gem billede</button>
       <button class="btn ghost block" data-s="text">📋 Kopiér som tekst</button>
     </div>`, { cls: 'share' });
+  let blob = null, file = null;
+  modal.el.addEventListener('click', async e => {
+    const a = e.target.closest('[data-s]')?.dataset.s;
+    if (a === 'cast') { modal.close(); Cast.conn ? Cast.stop() : Cast.start(); }
+    if (a === 'share' && file) { try { await navigator.share({ files: [file], title: state.name, text: `${state.name} – leaderboard 🎾` }); } catch (err) {} }
+    if (a === 'download' && blob) { download(file.name, blob); toast('⬇️ Billedet er gemt'); }
+    if (a === 'text') { toast((await copyText(standingsText())) ? '📋 Stillingen er kopieret' : 'Kunne ikke kopiere'); }
+  });
   const canvas = await makeShareCanvas();
   const url = canvas.toDataURL('image/png');
   $('#shareHost', modal.el).innerHTML = `<img class="share-img" src="${url}" alt="Leaderboard som billede">`;
-  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-  const file = new File([blob], `${slug(state.name)}-leaderboard.png`, { type: 'image/png' });
+  blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  file = new File([blob], `${slug(state.name)}-leaderboard.png`, { type: 'image/png' });
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
   $('[data-s="share"]', modal.el).hidden = !canShare;
-  modal.el.addEventListener('click', async e => {
-    const a = e.target.closest('[data-s]')?.dataset.s;
-    if (a === 'share') { try { await navigator.share({ files: [file], title: state.name, text: `${state.name} – leaderboard 🎾` }); } catch (err) {} }
-    if (a === 'download') { download(file.name, blob); toast('⬇️ Billedet er gemt'); }
-    if (a === 'text') { toast((await copyText(standingsText())) ? '📋 Stillingen er kopieret' : 'Kunne ikke kopiere'); }
+}
+
+/* Vis på TV: Chromecast via Presentation API (Chrome/Edge) – TV'et henter selv
+   siden i TV-tilstand og følger live-sync. Ellers (iPhone/AirPlay, Android uden
+   understøttelse, Firefox) vises en guide til skærmspejling. */
+const Cast = {
+  conn: null,
+  url() { return location.origin + location.pathname + '#tv'; },
+  supported() { return !!window.PresentationRequest && window.isSecureContext && /^https?:$/.test(location.protocol) && !isIOS(); },
+  async start() {
+    if (!this.supported()) return openMirrorHelp();
+    try {
+      const conn = await new PresentationRequest([this.url()]).start();
+      this.conn = conn;
+      if (Sync.status !== 'online') toast('📺 Caster – slå live-sync til, så TV’et følger med i scoren');
+      else toast('📺 TV’et viser nu live-turneringen');
+      const ended = () => { if (this.conn === conn) { this.conn = null; toast('📺 TV-visning stoppet'); } };
+      conn.addEventListener('terminate', ended);
+      conn.addEventListener('close', ended);
+    } catch (err) {
+      const n = err && err.name;
+      if (n === 'AbortError' || n === 'NotAllowedError') return; // brugeren lukkede vælgeren
+      openMirrorHelp(n === 'NotFoundError' ? 'none' : 'unsupported');
+    }
+  },
+  stop() { try { this.conn && this.conn.terminate(); } catch (e) {} this.conn = null; },
+};
+
+function openMirrorHelp(reason) {
+  const ios = isIOS(), android = /android/i.test(navigator.userAgent);
+  const mac = !ios && /Macintosh/.test(navigator.userAgent);
+  const intro = reason === 'none' ? '<p class="warn" style="margin:0 0 14px">Fandt ingen Chromecast på netværket. Er TV’et tændt og på samme wifi?</p>'
+    : reason === 'unsupported' ? '<p class="modal-text">Din browser kan ikke caste siden direkte – brug skærmspejling i stedet:</p>' : '';
+  const steps = ios
+    ? '<li>Tryk <b>Åbn TV-tilstand</b> herunder og vend telefonen <b>på langs</b>.</li><li>Swipe ned fra <b>øverste højre hjørne</b> for at åbne Kontrolcenter.</li><li>Tryk på <b>Skærmspejling</b> og vælg dit Apple TV / AirPlay-TV.</li>'
+    : android
+    ? '<li>Tryk <b>Åbn TV-tilstand</b> herunder og vend telefonen <b>på langs</b>.</li><li>Swipe ned fra toppen to gange og tryk <b>Cast</b> / <b>Skærmcast</b> (eller i <b>Google Home</b>-appen: vælg TV’et → <b>Cast min skærm</b>).</li><li>Vælg din Chromecast / dit TV.</li>'
+    : mac
+    ? '<li>Tryk <b>Åbn TV-tilstand</b> herunder.</li><li>Klik på <b>Kontrolcenter</b> i menulinjen → <b>Skærmspejling</b> og vælg dit Apple TV / AirPlay-TV.</li><li>Eller åbn siden i <b>Chrome</b> og brug <b>Cast til TV</b>.</li>'
+    : '<li>Åbn siden i <b>Chrome</b> eller <b>Edge</b> og tryk <b>Cast til TV</b> – så viser TV’et selv turneringen live.</li><li>Eller tilslut pc’en til TV’et med <b>HDMI</b> og tryk <b>Åbn TV-tilstand</b>.</li>';
+  const m = openModal(`<h3 class="modal-title">${ios || mac ? 'AirPlay til TV' : 'Vis på TV'}</h3>${intro}
+    <ol class="guide">${steps}</ol>
+    <div class="sm-actions"><button class="btn primary block" data-m="tv">📺 Åbn TV-tilstand</button></div>`);
+  m.el.addEventListener('click', e => {
+    if (e.target.closest('[data-m="tv"]')) { modalStack.slice().forEach(x => x.close()); TV.open(); }
   });
 }
 
