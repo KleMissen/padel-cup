@@ -467,6 +467,13 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px}
 .share-img{width:100%;border-radius:16px;display:block;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -20px rgba(0,0,0,.9)}
 .share-loading{aspect-ratio:4/5;display:grid;place-items:center;color:var(--muted);border-radius:16px;background:rgba(255,255,255,.04)}
 .cast-box{padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(198,255,0,.10),rgba(198,255,0,.02));border:1px solid rgba(198,255,0,.25);margin-bottom:18px}
+.tv-opt{padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.tv-opt.best{background:linear-gradient(135deg,rgba(198,255,0,.10),rgba(198,255,0,.02));border-color:rgba(198,255,0,.25)}
+.tv-opt .eyebrow{margin-bottom:8px}
+.tv-opt p{margin:0 0 8px;color:#c3c9de;font-size:14px;line-height:1.45}.tv-opt p.muted{color:var(--muted);font-size:13px;margin:8px 0 0}
+.tv-opt .guide{margin:0;font-size:14px}
+.tv-link{display:flex;gap:8px;align-items:center}
+.tv-link code{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--lime);background:rgba(0,0,0,.35);padding:10px 12px;border-radius:10px;word-break:break-all}
 .cast-note{margin:10px 2px 0;color:var(--muted);font-size:13px;line-height:1.45}
 .share-head{font-family:var(--font-d);font-size:20px;letter-spacing:.5px;margin:0 0 10px;color:#fff}
 textarea.inp{height:150px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical}
@@ -580,6 +587,30 @@ textarea.inp{height:150px;padding:12px;font-family:ui-monospace,Consolas,monospa
   .tv-leader{flex-direction:row}.tv-first{flex:1.2}.tv-23{grid-template-columns:1fr}
   .tv-courts{grid-template-columns:1fr}
 }
+/* Telefon i TV-tilstand: AirPlay/skærmspejling fylder kun TV'et, når telefonen ligger ned */
+.tv{padding-left:max(3vw,env(safe-area-inset-left));padding-right:max(3vw,env(safe-area-inset-right));padding-bottom:max(2vh,env(safe-area-inset-bottom))}
+.tv-rotate{display:none}
+@media (orientation:portrait) and (max-width:760px){
+  .tv:not(.portrait-ok) .tv-rotate{display:flex;position:absolute;inset:0;z-index:5;background:radial-gradient(120% 80% at 50% 30%,#14200a,#05070f 70%);flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:32px 28px}
+  .tv:not(.portrait-ok)>:not(.tv-rotate){visibility:hidden}
+  .tv-rotate .ph{width:74px;height:124px;border:5px solid var(--lime);border-radius:16px;position:relative;box-shadow:0 0 40px -6px rgba(198,255,0,.7);animation:rot 2.4s cubic-bezier(.6,0,.2,1) infinite}
+  .tv-rotate .ph::after{content:'';position:absolute;left:50%;bottom:7px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:var(--lime)}
+  .tv-rotate h2{font-family:var(--font-d);font-size:42px;line-height:.95;color:#fff;margin:14px 0 0;font-weight:400}
+  .tv-rotate p{color:#c3c9de;font-size:15px;line-height:1.5;margin:0;max-width:300px}
+  .tv-rotate p b{color:#fff}
+  .tv-rotate .btn{margin-top:6px}
+  .tv-rotate .tv-x{position:absolute;top:max(18px,env(safe-area-inset-top));right:18px}
+  /* "Vis alligevel": enkel højkant-udgave */
+  .tv{padding-top:max(2vh,env(safe-area-inset-top))}
+  .tv-top{flex-wrap:wrap;gap:10px}
+  .tv-title{font-size:32px}
+  .tv-dots{order:3;width:100%;justify-content:center}
+  .tv-right{margin-left:auto}.tv-clock{display:none}
+  .tv-leader{display:none}
+  .tv-row,.tv-head{grid-template-columns:24px minmax(0,1fr) 26px 26px 36px 40px;gap:6px;padding:0 10px}
+  .tv-row{font-size:15px}
+}
+@keyframes rot{0%,15%{transform:rotate(0)}45%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 
 /* =====================================================================
    11. LIVE-SYNC, LIVE-TICKER & INSTALLATION
@@ -1952,7 +1983,13 @@ const TV = {
         <div class="tv-right">${D.finished ? '' : '<div class="tv-timer" id="tvTimer"></div>'}<div class="tv-clock" id="tvClock"></div><button class="tv-x" data-tv-close aria-label="Luk TV-tilstand">✕</button></div>
       </div>
       <div class="tv-body">${body}</div>
-      <div class="tv-bar"><i style="animation-duration:${this.SLIDE_MS}ms;animation-delay:-${elapsed}ms"></i></div>`;
+      <div class="tv-bar"><i style="animation-duration:${this.SLIDE_MS}ms;animation-delay:-${elapsed}ms"></i></div>
+      <div class="tv-rotate"><button class="tv-x" data-tv-close aria-label="Luk TV-tilstand">✕</button>
+        <div class="ph"></div><h2>Vend telefonen<br>på langs</h2>
+        <p>Så fylder turneringen hele TV’et, når du AirPlayer / skærmspejler.</p>
+        <p>Drejer den ikke? Slå <b>rotationslås</b> fra i Kontrolcenter (🔒-ikonet).</p>
+        <button class="btn ghost" data-tv-portrait>Vis på højkant alligevel</button></div>`;
+    $('#tv').classList.toggle('portrait-ok', !!this.portraitOk);
     Timer.render(); this.tick();
   },
   slideStandings(D) {
@@ -2130,20 +2167,31 @@ const Cast = {
 function openMirrorHelp(reason) {
   const ios = isIOS(), android = /android/i.test(navigator.userAgent);
   const mac = !ios && /Macintosh/.test(navigator.userAgent);
+  const tvLink = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '') + '/tv';
   const intro = reason === 'none' ? '<p class="warn" style="margin:0 0 14px">Fandt ingen Chromecast på netværket. Er TV’et tændt og på samme wifi?</p>'
     : reason === 'unsupported' ? '<p class="modal-text">Din browser kan ikke caste siden direkte – brug skærmspejling i stedet:</p>' : '';
-  const steps = ios
-    ? '<li>Tryk <b>Åbn TV-tilstand</b> herunder og vend telefonen <b>på langs</b>.</li><li>Swipe ned fra <b>øverste højre hjørne</b> for at åbne Kontrolcenter.</li><li>Tryk på <b>Skærmspejling</b> og vælg dit Apple TV / AirPlay-TV.</li>'
+  const mirror = ios
+    ? `<li>Åbn <b>Kontrolcenter</b> (swipe ned fra øverste højre hjørne) og slå <b>rotationslås</b> fra (🔒).</li>
+       <li>Tryk <b>Skærmspejling</b> og vælg dit TV. Telefonens skærm kommer nu op på TV’et.</li>
+       <li>Tryk <b>Åbn TV-tilstand</b> herunder og <b>vend telefonen på langs</b> – så fylder turneringen hele TV’et.</li>`
     : android
-    ? '<li>Tryk <b>Åbn TV-tilstand</b> herunder og vend telefonen <b>på langs</b>.</li><li>Swipe ned fra toppen to gange og tryk <b>Cast</b> / <b>Skærmcast</b> (eller i <b>Google Home</b>-appen: vælg TV’et → <b>Cast min skærm</b>).</li><li>Vælg din Chromecast / dit TV.</li>'
+    ? `<li>Swipe ned fra toppen to gange og tryk <b>Cast</b> / <b>Skærmcast</b> / <b>Smart View</b> (eller i <b>Google Home</b>: vælg TV’et → <b>Cast min skærm</b>).</li>
+       <li>Vælg dit TV. Telefonens skærm kommer nu op på TV’et.</li>
+       <li>Tryk <b>Åbn TV-tilstand</b> herunder og <b>vend telefonen på langs</b>.</li>`
     : mac
-    ? '<li>Tryk <b>Åbn TV-tilstand</b> herunder.</li><li>Klik på <b>Kontrolcenter</b> i menulinjen → <b>Skærmspejling</b> og vælg dit Apple TV / AirPlay-TV.</li><li>Eller åbn siden i <b>Chrome</b> og brug <b>Cast til TV</b>.</li>'
-    : '<li>Åbn siden i <b>Chrome</b> eller <b>Edge</b> og tryk <b>Cast til TV</b> – så viser TV’et selv turneringen live.</li><li>Eller tilslut pc’en til TV’et med <b>HDMI</b> og tryk <b>Åbn TV-tilstand</b>.</li>';
+    ? `<li>Klik på <b>Kontrolcenter</b> i menulinjen → <b>Skærmspejling</b> og vælg dit TV.</li><li>Tryk <b>Åbn TV-tilstand</b> herunder.</li>`
+    : `<li>Åbn siden i <b>Chrome</b> eller <b>Edge</b> og tryk <b>Cast til TV</b>.</li><li>Eller tilslut pc’en med <b>HDMI</b> og tryk <b>Åbn TV-tilstand</b>.</li>`;
   const m = openModal(`<h3 class="modal-title">${ios || mac ? 'AirPlay til TV' : 'Vis på TV'}</h3>${intro}
-    <ol class="guide">${steps}</ol>
+    <div class="tv-opt best"><div class="eyebrow">Bedst · TV med browser (Samsung, LG, Google TV…)</div>
+      <p>Åbn TV’ets internet-browser og skriv:</p>
+      <div class="tv-link"><code>${esc(tvLink)}</code><button class="btn ghost sm" data-m="copy">Kopiér</button></div>
+      <p class="muted">TV’et viser så selv turneringen i fuld skærm og følger live med – telefonerne er frie.</p></div>
+    <div class="tv-opt"><div class="eyebrow">${ios || mac ? 'AirPlay / skærmspejling' : 'Skærmspejling'}</div>
+      <ol class="guide">${mirror}</ol></div>
     <div class="sm-actions"><button class="btn primary block" data-m="tv">📺 Åbn TV-tilstand</button></div>`);
-  m.el.addEventListener('click', e => {
+  m.el.addEventListener('click', async e => {
     if (e.target.closest('[data-m="tv"]')) { modalStack.slice().forEach(x => x.close()); TV.open(); }
+    if (e.target.closest('[data-m="copy"]')) toast((await copyText('https://' + tvLink)) ? '📋 TV-linket er kopieret' : 'Kunne ikke kopiere');
   });
 }
 
@@ -2707,6 +2755,7 @@ function bindEvents() {
   // TV-styring
   $('#tv').addEventListener('click', e => {
     if (e.target.closest('[data-tv-close]')) return TV.close();
+    if (e.target.closest('[data-tv-portrait]')) { TV.portraitOk = true; $('#tv').classList.add('portrait-ok'); return; }
     const s = e.target.closest('[data-tv-slide]'); if (s) TV.go(+s.dataset.tvSlide);
   });
 
