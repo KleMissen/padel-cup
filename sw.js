@@ -1,7 +1,7 @@
 /* Service worker til Padel Cup â€“ gÃ¸r appen installerbar og brugbar uden net.
    Sider hentes "netvÃ¦rk fÃ¸rst" (sÃ¥ man altid fÃ¥r nyeste version), Ã¸vrige filer
    og Google Fonts fra cachen. Live-data (Firebase) gÃ¥r altid direkte pÃ¥ nettet. */
-const CACHE = 'padel-cup-v6'; // hÃ¦v nummeret ved stÃ¸rre opdateringer
+const CACHE = 'padel-cup-v7'; // hÃ¦v nummeret ved stÃ¸rre opdateringer
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

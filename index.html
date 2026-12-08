@@ -364,6 +364,24 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px}
   outline:none;transition:border-color .2s,box-shadow .2s;font-size:16px}
 .inp:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,255,0,.15)}
 .players-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hm{overflow-x:auto}
+.roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.roster .pin{position:relative}
+.roster .pin.removed{opacity:.45;border-style:dashed}
+.roster .pin.removed input{text-decoration:line-through}
+.roster .pin.new{border-color:rgba(198,255,0,.45);background:rgba(198,255,0,.06)}
+.roster .rx{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--muted);background:rgba(255,255,255,.05);font-size:13px}
+.roster .rx:hover{color:#ff6aa8;background:rgba(255,46,136,.12)}
+.roster .undo{flex:none;font-size:11.5px;font-weight:800;color:var(--lime);padding:0 6px}
+.roster .crown-tag{flex:none;width:30px;text-align:center}
+.av.new-av{background:rgba(198,255,0,.18);color:var(--lime);box-shadow:none}
+.add-row{display:flex;gap:8px;margin-bottom:14px}
+.add-row .inp{flex:1;min-width:0}
+.fmt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmt-row .field{margin-bottom:10px}
+.team-sum{color:#c3c9de;font-size:14px;line-height:1.5;margin:0 0 12px}
+.team-sum b{color:#fff}
+.team-warn{color:var(--gold);font-size:13.5px;line-height:1.45;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(255,213,74,.08);border:1px solid rgba(255,213,74,.25)}
 .pin{min-width:0;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 8px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .pin:focus-within{border-color:var(--lime)}
 .pin input{flex:1;min-width:0;width:0;height:38px;background:none;border:0;outline:none;font-weight:600;font-size:15px}
@@ -853,9 +871,17 @@ pre.rules{background:#05070f;border:1px solid rgba(255,255,255,.1);border-radius
         <label class="toggle"><span>Lyd når tiden er gået<small>Bip-signal fra telefonen</small></span><input type="checkbox" id="setSound"></label>
         <label class="toggle"><span>Vibration<small>Ved knaptryk og når tiden er gået</small></span><input type="checkbox" id="setVibrate"></label>
       </div>
-      <div class="glass card-pad">
-        <h3 class="card-title">Spillere <small>Navne gemmes automatisk</small></h3>
-        <div class="players-in" id="playerInputs"></div>
+      <div class="glass card-pad" id="teamCard">
+        <h3 class="card-title">Spillere &amp; hold <small id="teamSub"></small></h3>
+        <div class="roster" id="roster"></div>
+        <div class="add-row"><input class="inp" id="addName" placeholder="Navn på ny spiller" maxlength="18" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="btn ghost" data-team="add">+ Tilføj</button></div>
+        <div class="fmt-row">
+          <label class="field"><span>Baner</span><select class="inp" id="teamCourts"></select></label>
+          <label class="field"><span>Runder</span><input class="inp" id="teamRounds" type="number" min="1" max="20" inputmode="numeric"></label>
+        </div>
+        <p class="team-sum" id="teamSum"></p>
+        <p class="team-warn" id="teamWarn" hidden></p>
+        <button class="btn primary block" data-team="make" id="btnMakeTeams">🎲 Lav hold</button>
       </div>
       <div class="glass card-pad">
         <h3 class="card-title">Del &amp; storskærm</h3>
@@ -923,20 +949,25 @@ const BUILTIN_SYNC = { db: 'https://padel-25b81-default-rtdb.europe-west1.fireba
 /* ==LOGIC-START== */
 const DEFAULT_NAME = 'PADEL CUP 2026';
 const DEFAULT_PLAYERS = ['Marcus','Alexander','Christian','Shawn','Nico','Bertram','Isak','Shilo','Mads','Emil'];
-const N_PLAYERS = DEFAULT_PLAYERS.length;
+const MIN_PLAYERS = 4, MAX_PLAYERS = 24;
 const LIVE_MIN_SPAN_MS = 3 * 60 * 1000; // en partilog skal strække sig over ≥3 min for at tælle som "live"
 
 // Spillerindeks: 0 Marcus, 1 Alexander, 2 Christian, 3 Shawn, 4 Nico,
 //                5 Bertram, 6 Isak, 7 Shilo, 8 Mads, 9 Emil
-const SCHEDULE = [
+const DEFAULT_SCHEDULE = [
   { round: 1, matches: [ { id: 'r1c1', court: 1, a: [7, 1], b: [3, 5] }, { id: 'r1c2', court: 2, a: [6, 9], b: [2, 0] } ], rest: [8, 4] },
   { round: 2, matches: [ { id: 'r2c1', court: 1, a: [6, 1], b: [9, 8] }, { id: 'r2c2', court: 2, a: [3, 4], b: [5, 2] } ], rest: [7, 0] },
   { round: 3, matches: [ { id: 'r3c1', court: 1, a: [4, 2], b: [1, 9] }, { id: 'r3c2', court: 2, a: [0, 8], b: [7, 5] } ], rest: [3, 6] },
   { round: 4, matches: [ { id: 'r4c1', court: 1, a: [8, 5], b: [2, 3] }, { id: 'r4c2', court: 2, a: [7, 0], b: [4, 6] } ], rest: [1, 9] },
   { round: 5, matches: [ { id: 'r5c1', court: 1, a: [7, 6], b: [1, 4] }, { id: 'r5c2', court: 2, a: [8, 3], b: [0, 9] } ], rest: [5, 2] },
 ];
-const N_ROUNDS = SCHEDULE.length;
-const ALL_MATCHES = SCHEDULE.flatMap(r => r.matches.map(m => ({ ...m, round: r.round })));
+// Den aktive turnering (spillere + spilleplan) – skiftes af setFormat(), når admin laver nye hold
+let N_PLAYERS = 0, SCHEDULE = [], N_ROUNDS = 0, ALL_MATCHES = [];
+function setFormat(schedule, n) {
+  SCHEDULE = schedule; N_ROUNDS = schedule.length; N_PLAYERS = n;
+  ALL_MATCHES = schedule.flatMap(r => r.matches.map(m => ({ ...m, round: r.round })));
+}
+setFormat(DEFAULT_SCHEDULE, DEFAULT_PLAYERS.length);
 
 const Logic = {
   /** Gyldigt sæt: 6-0 … 6-4, 7-5 eller 7-6 (begge veje). */
@@ -1175,8 +1206,91 @@ const Logic = {
     return out;
   },
 
-  /** Selvtest – bruges af "Kør selvtest" i appen og af Node-testen. */
+  /**
+   * Laver en spilleplan ("Americano"-rotation) for n spillere på et antal baner.
+   * - Pauser fordeles, så alle får lige mange kampe (højst 1 i forskel).
+   * - Makkere og modstandere varieres: gentaget makker koster 100, gentaget modstander 10.
+   * Deterministisk for samme seed (bruges i tests).
+   */
+  makeSchedule(n, courts, rounds, seed = 1) {
+    let x = seed >>> 0;
+    const rnd = () => { x = (x + 0x6D2B79F5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    courts = Math.max(1, Math.min(courts | 0, Math.floor(n / 4)));
+    rounds = Math.max(1, rounds | 0);
+    const slots = courts * 4;
+    const played = new Array(n).fill(0), rested = new Array(n).fill(0), lastRest = new Array(n).fill(-1);
+    const partner = Array.from({ length: n }, () => new Array(n).fill(0));
+    const opp = Array.from({ length: n }, () => new Array(n).fill(0));
+    const cost = (A, B) => 100 * (partner[A[0]][A[1]] + partner[B[0]][B[1]])
+      + 10 * (opp[A[0]][B[0]] + opp[A[0]][B[1]] + opp[A[1]][B[0]] + opp[A[1]][B[1]]);
+    const out = [];
+    for (let r = 1; r <= rounds; r++) {
+      // Pause: dem med flest kampe, så færrest pauser, så længst siden sidste pause
+      const order = [...Array(n).keys()].map(q => [q, rnd()])
+        .sort((A, B) => (played[B[0]] - played[A[0]]) || (rested[A[0]] - rested[B[0]]) || (lastRest[A[0]] - lastRest[B[0]]) || (A[1] - B[1]))
+        .map(a => a[0]);
+      const rest = order.slice(0, n - slots), playing = order.slice(n - slots);
+      let best = null, bestCost = Infinity;
+      for (let tries = 0; tries < 600 && bestCost > 0; tries++) {
+        const pl = playing.slice();
+        for (let i = pl.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pl[i], pl[j]] = [pl[j], pl[i]]; }
+        let total = 0; const ms = [];
+        for (let c = 0; c < courts; c++) {
+          const g = pl.slice(c * 4, c * 4 + 4);
+          const opts = [[[g[0], g[1]], [g[2], g[3]]], [[g[0], g[2]], [g[1], g[3]]], [[g[0], g[3]], [g[1], g[2]]]];
+          let bo = null, bc = Infinity;
+          for (const [A, B] of opts) { const k = cost(A, B); if (k < bc) { bc = k; bo = [A, B]; } }
+          total += bc; ms.push(bo);
+          if (total >= bestCost) break;
+        }
+        if (ms.length === courts && total < bestCost) { bestCost = total; best = ms; }
+      }
+      for (const [A, B] of best) {
+        partner[A[0]][A[1]]++; partner[A[1]][A[0]]++; partner[B[0]][B[1]]++; partner[B[1]][B[0]]++;
+        for (const a of A) for (const b of B) { opp[a][b]++; opp[b][a]++; }
+        for (const q of [...A, ...B]) played[q]++;
+      }
+      for (const q of rest) { rested[q]++; lastRest[q] = r; }
+      out.push({ round: r, matches: best.map(([A, B], i) => ({ id: `r${r}c${i + 1}`, court: i + 1, a: A, b: B })), rest: rest.slice().sort((a, b) => a - b) });
+    }
+    return out;
+  },
+  /** Foreslået antal runder: alle får lige mange kampe (helst 4–6), ellers ca. 4 kampe hver. */
+  defaultRounds(n, courts) {
+    const slots = Math.max(1, Math.min(courts, Math.floor(n / 4))) * 4;
+    for (let r = 1; r <= 20; r++) { const g = r * slots / n; if (Number.isInteger(g) && g >= 4 && g <= 6) return r; }
+    return Math.min(20, Math.max(1, Math.ceil(4 * n / slots)));
+  },
+  /** Renser en spilleplan (fra databasen/import). Returnerer null hvis den ikke passer til n spillere. */
+  validSchedule(raw, n) {
+    const arr = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);
+    const rounds = arr(raw);
+    if (!rounds.length || rounds.length > 30) return null;
+    const out = [];
+    for (let i = 0; i < rounds.length; i++) {
+      const ms = arr(rounds[i] && rounds[i].matches);
+      if (!ms.length || ms.length > 6) return null;
+      const seen = new Set(), matches = [];
+      for (let c = 0; c < ms.length; c++) {
+        const a = arr(ms[c] && ms[c].a).map(Number), b = arr(ms[c] && ms[c].b).map(Number);
+        const all = [...a, ...b];
+        if (a.length !== 2 || b.length !== 2 || new Set(all).size !== 4 || all.some(q => !Number.isInteger(q) || q < 0 || q >= n || seen.has(q))) return null;
+        all.forEach(q => seen.add(q));
+        matches.push({ id: `r${i + 1}c${c + 1}`, court: c + 1, a, b });
+      }
+      const rest = [...Array(n).keys()].filter(q => !seen.has(q));
+      out.push({ round: i + 1, matches, rest });
+    }
+    return out;
+  },
+
+  /** Selvtest – kører altid på standardturneringen (10 spillere), uanset hvad der er aktivt. */
   selfTest() {
+    const prev = [SCHEDULE, N_PLAYERS];
+    setFormat(DEFAULT_SCHEDULE, DEFAULT_PLAYERS.length);
+    try { return Logic._selfTest(); } finally { setFormat(prev[0], prev[1]); }
+  },
+  _selfTest() {
     const out = [];
     const t = (name, cond) => out.push({ name, ok: !!cond });
     const R = obj => Object.fromEntries(Object.entries(obj).map(([k, [a, b]]) => [k, { a, b, done: true, log: [] }]));
@@ -1292,6 +1406,41 @@ const Logic = {
     t('Billeder: farlige værdier afvises (script, SVG, CSS-indsprøjtning)', !cp.p4 && !cp.p5 && !cp.p6);
     t('Billeder: tomt/ugyldigt input giver tomt objekt', Object.keys(Logic.cleanPhotos(null)).length === 0 && Object.keys(Logic.cleanPhotos('x')).length === 0);
 
+    // --- Holdgenerator ---
+    const check = (n, courts, rounds, seed = 7) => {
+      const sc = Logic.makeSchedule(n, courts, rounds, seed);
+      const games = new Array(n).fill(0), part = {};
+      let roundsOk = sc.length === rounds, maxPart = 0;
+      for (const r of sc) {
+        const all = [...r.matches.flatMap(m => [...m.a, ...m.b]), ...r.rest];
+        if (new Set(all).size !== n || all.length !== n || r.matches.length !== Math.min(courts, Math.floor(n / 4))) roundsOk = false;
+        for (const m of r.matches) for (const side of [m.a, m.b]) {
+          side.forEach(q => games[q]++);
+          const k = Math.min(...side) + '-' + Math.max(...side); part[k] = (part[k] || 0) + 1; maxPart = Math.max(maxPart, part[k]);
+        }
+      }
+      return { sc, roundsOk, spread: Math.max(...games) - Math.min(...games), games, maxPart };
+    };
+    let g = check(10, 2, 5);
+    t('Hold: 10 spillere/2 baner/5 runder – alle med én gang pr. runde', g.roundsOk);
+    t('Hold: 10 spillere – alle får 4 kampe', g.games.every(v => v === 4));
+    t('Hold: 10 spillere – ingen får samme makker to gange', g.maxPart === 1);
+    g = check(8, 2, 4);
+    t('Hold: 8 spillere – ingen pauser og ingen gentagne makkere', g.roundsOk && g.games.every(v => v === 4) && g.maxPart === 1);
+    g = check(13, 3, 5);
+    t('Hold: 13 spillere/3 baner – gyldige runder', g.roundsOk);
+    t('Hold: 13 spillere – højst 1 kamps forskel', g.spread <= 1);
+    g = check(6, 1, 6);
+    t('Hold: 6 spillere/1 bane – kampene fordeles ligeligt', g.roundsOk && g.spread === 0);
+    t('Hold: baner begrænses til antal spillere/4', Logic.makeSchedule(5, 3, 2)[0].matches.length === 1);
+    t('Hold: samme seed giver samme plan', JSON.stringify(Logic.makeSchedule(12, 3, 4, 42)) === JSON.stringify(Logic.makeSchedule(12, 3, 4, 42)));
+    t('Hold: kamp-id\'er følger runde/bane', Logic.makeSchedule(9, 2, 3)[2].matches[1].id === 'r3c2');
+    t('Hold: foreslåede runder – 10 spillere/2 baner = 5', Logic.defaultRounds(10, 2) === 5);
+    t('Hold: foreslåede runder – 8 spillere/2 baner = 4', Logic.defaultRounds(8, 2) === 4);
+    t('Plan: gyldig plan accepteres (pauser udledes)', JSON.stringify(Logic.validSchedule(DEFAULT_SCHEDULE.map(r => ({ matches: r.matches })), 10)) === JSON.stringify(DEFAULT_SCHEDULE.map(r => ({ ...r, rest: [...r.rest].sort((x, y) => x - y) }))));
+    t('Plan: spiller to gange i samme runde afvises', Logic.validSchedule([{ matches: [{ a: [0, 1], b: [1, 2] }] }], 4) === null);
+    t('Plan: ukendt spiller afvises', Logic.validSchedule([{ matches: [{ a: [0, 1], b: [2, 9] }] }], 4) === null);
+
     return out;
   },
 };
@@ -1301,11 +1450,14 @@ const Logic = {
    2. STATE & LOCALSTORAGE
    ===================================================================== */
 const STORAGE_KEY = 'padelcup.v1';
-const PLAYER_COLORS = ['#C6FF00','#FF2E88','#00D1FF','#FF9F1C','#A78BFA','#2EF2C3','#FFE45E','#FF5A5F','#7AA7FF','#F0ABFC'];
+const PLAYER_COLORS = ['#C6FF00','#FF2E88','#00D1FF','#FF9F1C','#A78BFA','#2EF2C3','#FFE45E','#FF5A5F','#7AA7FF','#F0ABFC',
+  '#7CFFB2','#FFB4A2','#5EEAD4','#FDE047','#C084FC','#FB7185','#38BDF8','#A3E635','#F472B6','#FCA5A5','#93C5FD','#FCD34D','#86EFAC','#E879F9'];
+const pcolor = id => PLAYER_COLORS[id % PLAYER_COLORS.length];
 
 function defaultState() {
   return {
-    v: 1, name: DEFAULT_NAME, players: [...DEFAULT_PLAYERS], results: {}, photos: {},
+    v: 1, name: DEFAULT_NAME, players: [...DEFAULT_PLAYERS], pids: DEFAULT_PLAYERS.map((_, i) => 'p' + i), schedule: DEFAULT_SCHEDULE,
+    results: {}, photos: {},
     settings: { roundMinutes: 25, sound: true, vibrate: true },
     timer: { endsAt: null, remaining: 25 * 60, firedFor: null }, // endsAt i server-tid (fælles for alle telefoner)
   };
@@ -1316,10 +1468,17 @@ function sanitizeState(raw) {
   const s = defaultState();
   if (!raw || typeof raw !== 'object') return s;
   if (typeof raw.name === 'string' && raw.name.trim()) s.name = raw.name.trim().slice(0, 40);
-  if (Array.isArray(raw.players) && raw.players.length === N_PLAYERS)
-    s.players = raw.players.map((p, i) => (typeof p === 'string' && p.trim() ? p.trim().slice(0, 18) : DEFAULT_PLAYERS[i]));
+  const rawPlayers = Array.isArray(raw.players) ? raw.players : raw.players && typeof raw.players === 'object' ? Object.keys(raw.players).sort((a, b) => a - b).map(k => raw.players[k]) : null;
+  if (rawPlayers && rawPlayers.length >= MIN_PLAYERS && rawPlayers.length <= MAX_PLAYERS)
+    s.players = rawPlayers.map((p, i) => (typeof p === 'string' && p.trim() ? p.trim().slice(0, 18) : `Spiller ${i + 1}`));
+  const n = s.players.length;
+  const rawPids = Array.isArray(raw.pids) ? raw.pids : raw.pids && typeof raw.pids === 'object' ? Object.keys(raw.pids).sort((a, b) => a - b).map(k => raw.pids[k]) : null;
+  s.pids = rawPids && rawPids.length === n && rawPids.every(x => typeof x === 'string' && /^[a-z0-9]{1,12}$/.test(x)) && new Set(rawPids).size === n
+    ? rawPids.slice() : s.players.map((_, i) => 'p' + i);
+  s.schedule = Logic.validSchedule(raw.schedule, n)
+    || (n === DEFAULT_PLAYERS.length ? DEFAULT_SCHEDULE : Logic.makeSchedule(n, Math.floor(n / 4), Logic.defaultRounds(n, Math.floor(n / 4)), 1));
   if (raw.results && typeof raw.results === 'object') {
-    for (const m of ALL_MATCHES) {
+    for (const m of s.schedule.flatMap(r => r.matches)) {
       const r = raw.results[m.id];
       if (!r || typeof r !== 'object') continue;
       const a = Number(r.a), b = Number(r.b);
@@ -1336,7 +1495,7 @@ function sanitizeState(raw) {
     if (typeof raw.settings.sound === 'boolean') s.settings.sound = raw.settings.sound;
     if (typeof raw.settings.vibrate === 'boolean') s.settings.vibrate = raw.settings.vibrate;
   }
-  s.photos = Logic.cleanPhotos(raw.photos, N_PLAYERS);
+  s.photos = Logic.cleanPhotos(raw.photos, n);
   s.timer.remaining = s.settings.roundMinutes * 60;
   if (raw.timer && typeof raw.timer === 'object') {
     s.timer.endsAt = Number.isFinite(raw.timer.endsAt) ? raw.timer.endsAt : null;
@@ -1350,7 +1509,13 @@ function loadState() {
   try { const txt = localStorage.getItem(STORAGE_KEY); return sanitizeState(txt ? JSON.parse(txt) : null); }
   catch (e) { return defaultState(); }
 }
+let fmtRef = null;
+/** Sørger for at SCHEDULE/ALL_MATCHES/N_PLAYERS altid svarer til den aktuelle state. */
+function syncFormat() {
+  if (state.schedule !== fmtRef || state.players.length !== N_PLAYERS) { fmtRef = state.schedule; setFormat(state.schedule, state.players.length); }
+}
 function persist() {
+  syncFormat();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch (e) { toast('⚠️ Kunne ikke gemme – er browseren i privat tilstand?'); }
 }
@@ -1358,9 +1523,11 @@ function persist() {
 function commit() { persist(); return renderAll(); }
 
 let state = loadState();
+syncFormat();
 
 /** Afledte data der bruges af alle visninger. */
 function derive() {
+  syncFormat();
   const stats = Logic.computeStats(state.results);
   const sorted = Logic.standings(stats, state.players);
   const latest = Logic.latestRound(state.results);
@@ -1390,7 +1557,7 @@ const teamNames = ids => ids.map(nm).join(' <i>&amp;</i> ');
 const teamPlain = ids => ids.map(id => state.players[id]).join(' & ');
 const pct = x => Math.round(x * 100) + '%';
 const signed = n => (n > 0 ? '+' + n : String(n));
-const avatar = (id, cls = '') => `<span class="av pp${id} ${cls}" style="--c:${PLAYER_COLORS[id]}">${esc(initials(state.players[id]))}</span>`;
+const avatar = (id, cls = '') => `<span class="av pp${id} ${cls}" style="--c:${pcolor(id)}">${esc(initials(state.players[id]))}</span>`;
 
 /* Profilbilleder lægges i ét <style>-element (.av.pp3 { background-image… }), så alle
    avatarer overalt – også dem der allerede er tegnet – skifter billede med det samme. */
@@ -1471,7 +1638,7 @@ function renderMatches(D) {
     return `<article class="round glass is-${status}" id="round-${r.round}">
       <header class="round-h"><div class="round-no"><span>Runde</span><b>${r.round}</b></div>${chip}</header>
       <div class="match-list">${r.matches.map(matchTile).join('')}</div>
-      <div class="rest"><span>☕ Pause:</span> ${r.rest.map(id => `<b>${nm(id)}</b>`).join('<em>·</em>')}</div>
+      ${r.rest.length ? `<div class="rest"><span>☕ Pause:</span> ${r.rest.map(id => `<b>${nm(id)}</b>`).join('<em>·</em>')}</div>` : ''}
     </article>`;
   }).join('');
   // Blink kort hvor stillingen lige har ændret sig (fx live-score fra en anden telefon)
@@ -1514,6 +1681,8 @@ function renderLeaderboard(D) {
     : `Efter ${D.done} af ${ALL_MATCHES.length} kampe · runde ${D.current} i gang`;
   renderPodium(D);
   const host = $('#lbRows');
+  host.style.height = `calc(var(--row-h) * ${N_PLAYERS})`;
+  for (const id of Object.keys(rowEls)) if (+id >= N_PLAYERS) { rowEls[id].remove(); delete rowEls[id]; delete lastPos[id]; }
   D.sorted.forEach((s, i) => {
     let row = rowEls[s.id];
     if (!row) {
@@ -1575,7 +1744,7 @@ let statsHighlight = null;
 function renderStats(D) {
   renderFacts(D);
   $('#lineChart').innerHTML = lineChartSVG(D);
-  $('#legend').innerHTML = D.sorted.map(s => `<button data-legend="${s.id}" style="--c:${PLAYER_COLORS[s.id]}" class="${statsHighlight === s.id ? 'on' : ''}"><i></i>${nm(s.id)}</button>`).join('');
+  $('#legend').innerHTML = D.sorted.map(s => `<button data-legend="${s.id}" style="--c:${pcolor(s.id)}" class="${statsHighlight === s.id ? 'on' : ''}"><i></i>${nm(s.id)}</button>`).join('');
   applyHighlight();
   $('#heatmap').innerHTML = heatmapHTML(D);
   $('#diffChart').innerHTML = diffChartSVG(D);
@@ -1631,7 +1800,7 @@ function lineChartSVG(D) {
   [...D.sorted].reverse().forEach(s => {
     const pts = [[0, 0]];
     for (let r = 1; r <= D.latest; r++) pts.push([r, s.cumulative[r - 1]]);
-    const c = PLAYER_COLORS[s.id];
+    const c = pcolor(s.id);
     lines += `<path class="ln" data-p="${s.id}" pathLength="1" style="color:${c}" stroke="${c}" d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' ')}"/>`;
     const last = pts[pts.length - 1];
     dots += `<circle class="pt" data-p="${s.id}" cx="${x(last[0])}" cy="${y(last[1])}" r="4.5" fill="${c}" stroke="#05070f" stroke-width="2"/>`;
@@ -1640,9 +1809,9 @@ function lineChartSVG(D) {
 }
 
 function heatmapHTML(D) {
-  let h = '<div class="hm"><div class="h">Spiller</div>' + SCHEDULE.map(r => `<div class="h">R${r.round}</div>`).join('') + '<div class="h">Σ</div>';
+  let h = `<div class="hm" style="grid-template-columns:minmax(84px,1.6fr) repeat(${N_ROUNDS + 1},minmax(28px,1fr))"><div class="h">Spiller</div>` + SCHEDULE.map(r => `<div class="h">R${r.round}</div>`).join('') + '<div class="h">Σ</div>';
   for (const s of D.sorted) {
-    h += `<div class="n" data-pid="${s.id}" style="--c:${PLAYER_COLORS[s.id]}"><i></i>${nm(s.id)}</div>`;
+    h += `<div class="n" data-pid="${s.id}" style="--c:${pcolor(s.id)}"><i></i>${nm(s.id)}</div>`;
     s.perRound.forEach((v, i) => {
       if (v === 'P') h += '<div class="hm-c p">PAUSE</div>';
       else if (v === null) h += '<div class="hm-c">·</div>';
@@ -1679,8 +1848,7 @@ function renderSettings() {
   $('#setMinutes').value = state.settings.roundMinutes;
   $('#setSound').checked = state.settings.sound;
   $('#setVibrate').checked = state.settings.vibrate;
-  $('#playerInputs').innerHTML = state.players.map((p, i) =>
-    `<label class="pin"><span class="photo-edit" data-set-photo="${i}" title="Skift billede">${avatar(i, 'sm')}</span><input type="text" maxlength="18" value="${esc(p)}" data-pi="${i}" aria-label="Spiller ${i + 1}" autocomplete="off"></label>`).join('');
+  renderTeamCard(true);
   renderSyncCard();
   if ($('#appCard').innerHTML === '' || currentTab === 'settings') renderInstall();
 }
@@ -1864,14 +2032,15 @@ function openProfile(pid) {
       <span class="pr-score">${res ? `${res[side]}-${res[opp]}` : ''}</span>${chip}</button>`;
   }).join('');
   const tile = (k, v) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`;
+  const myGames = ALL_MATCHES.filter(m => m.a.includes(pid) || m.b.includes(pid)).length;
   const modal = openModal(`
     <div class="prof-head">${avatar(pid, 'xl')}<div>
       <div class="eyebrow">${D.done ? `#${s.rank} i stillingen` : 'Turneringen er ikke startet'}</div>
       <h3 class="prof-name">${nm(pid)}</h3>
-      <div class="prof-pts"><b>${s.gw}</b> point · ${s.played}/4 kampe</div></div></div>
+      <div class="prof-pts"><b>${s.gw}</b> point · ${s.played}/${myGames} kampe</div></div></div>
     ${photoButtons(pid)}
     <div class="tiles">
-      ${tile('Kampe', `${s.played}/4`)}${tile('Sejre', `${s.won}-${s.lost}`)}${tile('Win-rate', pct(s.winRate))}
+      ${tile('Kampe', `${s.played}/${myGames}`)}${tile('Sejre', `${s.won}-${s.lost}`)}${tile('Win-rate', pct(s.winRate))}
       ${tile('Partier +', s.gw)}${tile('Partier −', s.gl)}${tile('Partidiff', signed(s.diff))}
     </div>
     ${held.length ? `<div class="prof-badges">${held.map(b => `<span class="pbadge">${b.icon} ${b.title}</span>`).join('')}</div>` : ''}
@@ -1892,7 +2061,7 @@ function sparkline(s, latest) {
   const x = r => P + (W - 2 * P) * r / N_ROUNDS, y = v => H - 22 - (H - 34) * v / max;
   const pts = [[0, 0]];
   for (let r = 1; r <= Math.max(latest, 0); r++) pts.push([r, s.cumulative[r - 1]]);
-  const c = PLAYER_COLORS[s.id];
+  const c = pcolor(s.id);
   const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]) + ' ' + y(p[1])).join(' ');
   const area = pts.length > 1 ? `${line} L${x(pts[pts.length - 1][0])} ${H - 22} L${x(0)} ${H - 22} Z` : '';
   let labels = '';
@@ -2144,9 +2313,9 @@ const TV = {
     };
     return `<div class="tv-slide tv-matches">
       <div class="tv-sec">Runde ${r.round} <span class="chip chip-now"><span class="dot"></span>Spilles nu</span></div>
-      <div class="tv-courts">${r.matches.map(court).join('')}</div>
-      <div class="tv-restline">☕ Pause: ${r.rest.map(id => `<b>${nm(id)}</b>`).join(' · ')}</div>
-      ${nx ? `<div class="tv-next"><div class="eyebrow">Næste: Runde ${nx.round}</div>${nx.matches.map(m => `Bane ${m.court}: <b>${teamNames(m.a)}</b> vs <b>${teamNames(m.b)}</b>`).join(' &nbsp;|&nbsp; ')} &nbsp;|&nbsp; Pause: ${nx.rest.map(nm).join(', ')}</div>` : '<div class="tv-next"><div class="eyebrow">Sidste runde</div>Det er nu det gælder! 🔥</div>'}
+      <div class="tv-courts" style="grid-template-columns:repeat(${r.matches.length <= 3 ? r.matches.length : Math.ceil(r.matches.length / 2)},minmax(0,1fr))">${r.matches.map(court).join('')}</div>
+      ${r.rest.length ? `<div class="tv-restline">☕ Pause: ${r.rest.map(id => `<b>${nm(id)}</b>`).join(' · ')}</div>` : '<div></div>'}
+      ${nx ? `<div class="tv-next"><div class="eyebrow">Næste: Runde ${nx.round}</div>${nx.matches.map(m => `Bane ${m.court}: <b>${teamNames(m.a)}</b> vs <b>${teamNames(m.b)}</b>`).join(' &nbsp;|&nbsp; ')}${nx.rest.length ? ` &nbsp;|&nbsp; Pause: ${nx.rest.map(nm).join(', ')}` : ''}</div>` : '<div class="tv-next"><div class="eyebrow">Sidste runde</div>Det er nu det gælder! 🔥</div>'}
     </div>`;
   },
   slideBadges(D) {
@@ -2168,7 +2337,7 @@ function rr(g, x, y, w, h, r) { // rounded rect med fallback
 async function makeShareCanvas() {
   const D = derive();
   try { await Promise.all([document.fonts.load('100px "Bebas Neue"'), document.fonts.load('700 36px Inter'), document.fonts.load('500 22px Inter')]); } catch (e) {}
-  const W = 1080, H = 1350, c = document.createElement('canvas');
+  const W = 1080, H = Math.max(1350, 246 + N_PLAYERS * 102 + 74), c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   const BEBAS = '"Bebas Neue", Impact, sans-serif', INTER = 'Inter, system-ui, sans-serif';
@@ -2364,7 +2533,7 @@ function normalizeDb(input) {
   return u.origin;
 }
 const normalizeCup = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-const metaOf = () => ({ name: state.name, players: [...state.players], roundMinutes: state.settings.roundMinutes, updated: Date.now() });
+const metaOf = () => ({ name: state.name, players: [...state.players], pids: [...state.pids], schedule: state.schedule, roundMinutes: state.settings.roundMinutes, updated: Date.now() });
 const syncNote = () => (Sync.active ? ' Ændringen gælder for alle forbundne telefoner.' : '');
 let metaTimer = 0;
 function writeMetaSoon(ms = 500) { clearTimeout(metaTimer); metaTimer = setTimeout(() => Sync.write('meta', metaOf()), ms); }
@@ -2381,6 +2550,8 @@ function remoteToState(v, cur) {
   return sanitizeState({
     name: meta.name || cur.name,
     players: players || cur.players,
+    pids: meta.pids || (players ? null : cur.pids),
+    schedule: meta.schedule || (players && players.length !== cur.players.length ? null : cur.schedule),
     results,
     photos: v.photos || {},
     settings: { ...cur.settings, roundMinutes: meta.roundMinutes || cur.settings.roundMinutes },
@@ -2585,7 +2756,7 @@ const Sync = {
   },
   applyMirror(initial = false) {
     if (!this.ready) return;
-    Auth.check(this.view());
+    if (Auth.check(this.view()) === false) return;
     const before = state;
     const next = remoteToState(this.view(), before);
     if (JSON.stringify(next) === JSON.stringify(before)) { renderSyncPill(); return; }
@@ -2733,6 +2904,146 @@ function registerPWA() {
 }
 
 /* =====================================================================
+   12c1. SPILLERE & HOLD (kun admin)
+   - Navne kan rettes med det samme.
+   - Tilføj/slet spillere samles i en kladde og træder først i kraft ved "Lav hold",
+     som laver en ny spilleplan og nulstiller resultaterne.
+   - Hver spiller har et fast id (pids), så telefoner der er logget ind kan finde
+     sig selv igen, selvom rækkefølgen ændres.
+   ===================================================================== */
+let teamDraft = null;
+const newUid = () => Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x').padEnd(8, '0');
+const courtsNow = () => Math.max(1, ...SCHEDULE.map(r => r.matches.length));
+
+function freshDraft() {
+  return { rows: state.players.map((name, i) => ({ name, old: i, uid: state.pids[i], removed: false })),
+    courts: courtsNow(), rounds: N_ROUNDS, dirty: false, autoFmt: false, sig: state.pids.join(',') + '|' + N_ROUNDS };
+}
+const activeRows = () => teamDraft.rows.filter(r => !r.removed);
+
+function renderTeamCard(force = false) {
+  const host = $('#roster'); if (!host) return;
+  if (host.contains(document.activeElement) && !force) return;
+  if (!teamDraft || (!teamDraft.dirty && teamDraft.sig !== state.pids.join(',') + '|' + N_ROUNDS)) teamDraft = freshDraft();
+  const d = teamDraft;
+  // Navne på eksisterende spillere følger state (de kan være omdøbt på en anden telefon)
+  for (const r of d.rows) if (r.old !== null && document.activeElement?.dataset?.ri !== String(d.rows.indexOf(r))) r.name = state.players[r.old] ?? r.name;
+  host.innerHTML = d.rows.map((r, i) => `<div class="pin ${r.removed ? 'removed' : ''} ${r.old === null ? 'new' : ''}">
+      ${r.old !== null ? `<span class="photo-edit" data-set-photo="${r.old}" title="Skift billede">${avatar(r.old, 'sm')}</span>` : '<span class="av sm new-av">+</span>'}
+      <input type="text" maxlength="18" value="${esc(r.name)}" data-ri="${i}" aria-label="Spiller ${i + 1}" autocomplete="off" ${r.removed ? 'disabled' : ''}>
+      ${r.old === ADMIN_ID ? '<span class="crown-tag" title="Admin">👑</span>'
+        : r.removed ? `<button class="undo" data-team="undo" data-ri="${i}">Fortryd</button>`
+        : `<button class="rx" data-team="del" data-ri="${i}" aria-label="Slet ${esc(r.name)}">✕</button>`}
+    </div>`).join('');
+  renderTeamFormat();
+}
+
+function renderTeamFormat() {
+  const d = teamDraft, n = activeRows().length;
+  const maxC = Math.max(1, Math.floor(n / 4));
+  if (d.autoFmt) { d.courts = maxC; d.rounds = Logic.defaultRounds(n, maxC); }
+  d.courts = Math.min(Math.max(1, d.courts), maxC);
+  const sel = $('#teamCourts');
+  sel.innerHTML = Array.from({ length: maxC }, (_, i) => `<option value="${i + 1}" ${i + 1 === d.courts ? 'selected' : ''}>${i + 1} ${i ? 'baner' : 'bane'}</option>`).join('');
+  if (document.activeElement !== $('#teamRounds')) $('#teamRounds').value = d.rounds;
+  const added = d.rows.filter(r => r.old === null).length, removed = d.rows.filter(r => r.removed).length;
+  $('#teamSub').textContent = `${n} spillere`;
+  const total = d.courts * 4 * d.rounds, lo = Math.floor(total / n), hi = Math.ceil(total / n);
+  const rest = n - d.courts * 4;
+  $('#teamSum').innerHTML = n < MIN_PLAYERS ? '' : `<b>${n} spillere</b> · ${d.courts} ${d.courts > 1 ? 'baner' : 'bane'} · ${d.rounds} runder → <b>${lo === hi ? lo : lo + '–' + hi} kampe</b> hver${rest > 0 ? ` · ${rest} holder pause pr. runde` : ' · ingen pauser'}.`;
+  const warn = $('#teamWarn');
+  const msg = n < MIN_PLAYERS ? `Der skal være mindst ${MIN_PLAYERS} spillere for at lave hold.`
+    : d.dirty ? `Ændringerne${added ? ` (+${added} ny${added > 1 ? 'e' : ''})` : ''}${removed ? ` (−${removed} slettet)` : ''} træder først i kraft, når du trykker <b>Lav hold</b>.` : '';
+  warn.hidden = !msg; warn.innerHTML = msg;
+  $('#btnMakeTeams').disabled = n < MIN_PLAYERS;
+  $('#btnMakeTeams').textContent = d.dirty ? '🎲 Lav hold med de nye spillere' : '🎲 Lav nye hold';
+}
+
+function bindTeamCard() {
+  const card = $('#teamCard');
+  card.addEventListener('click', e => {
+    const ph = e.target.closest('[data-set-photo]'); if (ph) { e.preventDefault(); return pickPhoto(+ph.dataset.setPhoto); }
+    const b = e.target.closest('[data-team]'); if (!b) return;
+    const d = teamDraft, i = +b.dataset.ri, act = b.dataset.team;
+    if (act === 'del') {
+      const r = d.rows[i]; if (!r || r.old === ADMIN_ID) return;
+      if (r.old === null) d.rows.splice(i, 1); else r.removed = true;
+      d.dirty = true; d.autoFmt = true; renderTeamCard(true);
+    }
+    if (act === 'undo') { d.rows[i].removed = false; d.dirty = d.rows.some(r => r.removed || r.old === null); d.autoFmt = true; renderTeamCard(true); }
+    if (act === 'add') addPlayer();
+    if (act === 'make') makeTeams();
+  });
+  $('#addName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPlayer(); } });
+  card.addEventListener('input', e => {
+    const inp = e.target.closest('[data-ri]');
+    if (inp) {
+      const r = teamDraft.rows[+inp.dataset.ri], v = inp.value.trim(); if (!r || !v) return;
+      r.name = v.slice(0, 18);
+      if (r.old !== null) {
+        state.players[r.old] = r.name;
+        const av = inp.parentElement.querySelector('.av'); if (av) av.textContent = initials(r.name);
+        persist(); renderAll(); writeMetaSoon();
+      }
+      return;
+    }
+    if (e.target.id === 'teamRounds') { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= 20) { teamDraft.rounds = v; teamDraft.autoFmt = false; renderTeamFormat(); } }
+  });
+  card.addEventListener('change', e => {
+    if (e.target.id === 'teamCourts') { teamDraft.courts = +e.target.value; teamDraft.rounds = Logic.defaultRounds(activeRows().length, teamDraft.courts); teamDraft.autoFmt = false; renderTeamFormat(); }
+    if (e.target.id === 'teamRounds') e.target.value = teamDraft.rounds;
+    const inp = e.target.closest('[data-ri]'); if (inp && !inp.value.trim()) inp.value = teamDraft.rows[+inp.dataset.ri].name;
+  });
+}
+
+function addPlayer() {
+  const inp = $('#addName'), name = inp.value.trim().slice(0, 18);
+  if (!name) { inp.focus(); return toast('Skriv et navn'); }
+  if (activeRows().length >= MAX_PLAYERS) return toast(`Højst ${MAX_PLAYERS} spillere`);
+  if (activeRows().some(r => Logic.normName(r.name) === Logic.normName(name))) return toast(`Der er allerede en spiller, der hedder ${name}`);
+  teamDraft.rows.push({ name, old: null, uid: null, removed: false });
+  teamDraft.dirty = true; teamDraft.autoFmt = true;
+  inp.value = ''; renderTeamCard(true); inp.focus();
+  toast(`➕ ${name} er tilføjet – tryk Lav hold, når du er klar`);
+}
+
+async function makeTeams() {
+  if (!Auth.isAdmin()) return toast('🔒 Det er kun Marcus (admin), der kan det');
+  const d = teamDraft, rows = activeRows(), n = rows.length;
+  if (n < MIN_PLAYERS) return toast(`Der skal være mindst ${MIN_PLAYERS} spillere`);
+  const names = rows.map(r => Logic.normName(r.name));
+  if (new Set(names).size !== names.length) return toast('To spillere har samme navn – ret det først');
+  const removed = d.rows.filter(r => r.removed).map(r => r.name);
+  const played = Logic.doneCount(state.results) + Object.values(state.results).filter(r => r && !r.done).length;
+  const ok = await confirmDialog({ title: 'Lav nye hold?',
+    text: `Der laves en ny spilleplan for ${n} spillere på ${d.courts} ${d.courts > 1 ? 'baner' : 'bane'} med ${d.rounds} runder.`
+      + (removed.length ? ` ${removed.map(esc).join(', ')} fjernes fra turneringen.` : '')
+      + (played ? ' <b>Alle resultater nulstilles.</b>' : '') + syncNote(),
+    ok: '🎲 Lav hold' });
+  if (!ok) return;
+  const photos = {};
+  rows.forEach((r, i) => { if (r.old !== null && state.photos['p' + r.old]) photos['p' + i] = state.photos['p' + r.old]; });
+  const used = new Set(rows.map(r => r.uid).filter(Boolean));
+  const pids = rows.map(r => { if (r.uid) return r.uid; let u; do { u = newUid(); } while (used.has(u)); used.add(u); return u; });
+  const schedule = Logic.makeSchedule(n, d.courts, d.rounds, (Date.now() ^ (Math.random() * 1e9)) >>> 0);
+  state = sanitizeState({ ...state, players: rows.map(r => r.name), pids, photos, schedule, results: {},
+    timer: { endsAt: null, remaining: state.settings.roundMinutes * 60, firedFor: null } });
+  persist();
+  if (Auth.session) Auth.save({ ...Auth.session, pid: pids.indexOf(Auth.session.uid || 'p0') >= 0 ? pids.indexOf(Auth.session.uid || 'p0') : 0, uid: Auth.session.uid || pids[0] });
+  // Ryd resultater først, så ingen ser gamle resultater på de nye kampe
+  Sync.write('results', null);
+  Sync.write('photos', Object.keys(photos).length ? photos : null);
+  Sync.write('timer', { endsAt: null, remaining: state.timer.remaining });
+  Sync.write('meta', metaOf());
+  teamDraft = null;
+  for (const id of Object.keys(rowEls)) { rowEls[id].remove(); delete rowEls[id]; delete lastPos[id]; }
+  matchesRendered = false;
+  renderAll(); renderTeamCard(true);
+  Confetti.burst({ x: 0.5, y: 0.3, count: 90 });
+  toast(`🎲 Nye hold er lavet: ${n} spillere, ${d.rounds} runder`, 3500);
+}
+
+/* =====================================================================
    12c2. PROFILBILLEDER
    - Billedet beskæres til et kvadrat (midten), skaleres til 192 px og gemmes som
      JPEG (~10–15 kB) i turneringen, så det synkroniseres til alle telefoner.
@@ -2831,7 +3142,7 @@ const Auth = {
     if (tvp && this.required) { this.viewer = tvp; return; }
     try {
       const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (s && normalizeCup(s.cup) === s.cup && Number.isInteger(s.pid) && s.pid >= 0 && s.pid < N_PLAYERS) this.session = s;
+      if (s && normalizeCup(s.cup) === s.cup && Number.isInteger(s.pid) && s.pid >= 0 && s.pid < MAX_PLAYERS) this.session = s;
     } catch (e) {}
   },
   save(s) { this.session = s; try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {} applyRole(); },
@@ -2839,6 +3150,19 @@ const Auth = {
   isAdmin() { return !this.required || !!(this.session && this.session.admin); },
   /** Skifter Marcus sin admin-kode på én telefon, mister de andre telefoner admin-adgangen. */
   check(view) {
+    const s0 = this.session, meta = view && view.meta;
+    // Admin kan have slettet/flyttet spillere ("Lav hold"): find sig selv via det faste spiller-id
+    if (s0 && meta) {
+      const players = playersOf(meta);
+      if (players) {
+        const pidsRaw = meta.pids;
+        const pids = Array.isArray(pidsRaw) ? pidsRaw : pidsRaw && typeof pidsRaw === 'object' ? Object.keys(pidsRaw).sort((a, b) => a - b).map(k => pidsRaw[k]) : players.map((_, i) => 'p' + i);
+        const uid = s0.uid || pids[s0.pid];
+        const i = pids.indexOf(uid);
+        if (i < 0) { this.logout(); toast('Du er ikke længere med i partyet – log ind igen', 4500); return false; }
+        if (i !== s0.pid || s0.uid !== uid) this.save({ ...s0, pid: i, uid });
+      }
+    }
     if (!this.session || !this.session.admin) return;
     const h = view && view.auth && view.auth.admin;
     if (h && h !== this.session.adminHash) { this.save({ ...this.session, admin: false, adminHash: null }); toast('🔒 Admin-koden er ændret – log ind igen for at være admin', 4500); }
@@ -2876,7 +3200,7 @@ const adminOnly = fn => (...a) => { if (!Auth.isAdmin()) { toast('🔒 Det er ku
 function playersOf(meta) {
   const p = meta && meta.players;
   const arr = Array.isArray(p) ? p : p && typeof p === 'object' ? Object.keys(p).sort((a, b) => a - b).map(k => p[k]) : null;
-  return arr && arr.length === N_PLAYERS ? arr.map(String) : null;
+  return arr && arr.length >= MIN_PLAYERS && arr.length <= MAX_PLAYERS ? arr.map(String) : null;
 }
 
 let loginBusy = false;
@@ -2926,6 +3250,7 @@ async function doLogin() {
     const [meta, auth] = await Promise.all([get('meta'), get('auth')]);
     const exists = !!meta;
     const players = (exists && playersOf(meta)) || [...state.players];
+    const pidList = exists && Array.isArray(meta.pids) && meta.pids.length === players.length ? meta.pids : players.map((_, i) => (exists ? 'p' + i : state.pids[i]));
     const pid = Logic.matchName(players, name);
     if (pid < 0) {
       msg(`Fandt ikke “${esc(name)}”${exists ? ' i partyet' : ''}. Tryk på dit navn:
@@ -2934,7 +3259,7 @@ async function doLogin() {
     }
     if (pid !== ADMIN_ID) {
       if (!exists) { msg(`Der findes intet party med koden <b>${esc(cup)}</b>. Tjek koden – eller spørg Marcus.`); return; }
-      return finishLogin({ cup, rawCode, pid, players, admin: false });
+      return finishLogin({ cup, rawCode, pid, players, uid: pidList[pid], admin: false });
     }
     // --- Marcus: kræver admin-kode ---
     const adminHash = auth && typeof auth.admin === 'string' ? auth.admin : null;
@@ -2956,11 +3281,11 @@ async function doLogin() {
     const code = $('#lgAdminCode').value;
     if (mode === 'verify') {
       if (Logic.adminHash(cup, code) !== adminHash) { msg('Forkert admin-kode.'); $('#lgAdminCode').select(); return; }
-      return finishLogin({ cup, rawCode, pid, players, admin: true, adminHash });
+      return finishLogin({ cup, rawCode, pid, players, uid: pidList[pid], admin: true, adminHash });
     }
     if (code.trim().length < 4) { msg('Admin-koden skal være mindst 4 tegn.'); return $('#lgAdminCode').focus(); }
     if (code !== $('#lgAdminCode2').value) { msg('De to admin-koder er ikke ens.'); return $('#lgAdminCode2').focus(); }
-    return finishLogin({ cup, rawCode, pid, players, admin: true, adminHash: Logic.adminHash(cup, code), setAdmin: true, create: !exists });
+    return finishLogin({ cup, rawCode, pid, players, uid: pidList[pid], admin: true, adminHash: Logic.adminHash(cup, code), setAdmin: true, create: !exists });
   } catch (e) {
     msg('Kunne ikke nå serveren. Tjek din internetforbindelse og prøv igen.');
   } finally {
@@ -2969,7 +3294,7 @@ async function doLogin() {
   }
 }
 
-function finishLogin({ cup, rawCode, pid, players, admin, adminHash = null, setAdmin = false, create = false }) {
+function finishLogin({ cup, rawCode, pid, players, uid = null, admin, adminHash = null, setAdmin = false, create = false }) {
   try { localStorage.setItem(LAST_LOGIN_KEY, JSON.stringify({ name: players[pid], code: rawCode })); } catch (e) {}
   const prevCup = (() => { try { return (JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}).cup; } catch (e) { return null; } })();
   if (create) {
@@ -2977,10 +3302,10 @@ function finishLogin({ cup, rawCode, pid, players, admin, adminHash = null, setA
     state.results = {}; state.timer = { endsAt: null, remaining: state.settings.roundMinutes * 60, firedFor: null };
   } else if (prevCup !== cup) {
     // Andet party end sidst: vis ikke gamle data, mens det nye hentes
-    state = { ...defaultState(), settings: state.settings, players };
+    state = sanitizeState({ ...defaultState(), settings: state.settings, players });
   }
   persist();
-  Auth.save({ cup, pid, admin, adminHash });
+  Auth.save({ cup, pid, uid, admin, adminHash });
   Sync.configure(normalizeDb(BUILTIN_SYNC.db), cup);
   if (setAdmin) Sync.write('auth', { admin: adminHash });
   Sync.connect({ mode: create ? 'push' : 'adopt' });
@@ -3195,16 +3520,7 @@ function bindEvents() {
   });
   $('#setSound').addEventListener('change', e => { state.settings.sound = e.target.checked; persist(); if (e.target.checked) { unlockAudio(); if (audioCtx) beep(880, audioCtx.currentTime + 0.02, 0.12); } });
   $('#setVibrate').addEventListener('change', e => { state.settings.vibrate = e.target.checked; persist(); haptic(30); });
-  $('#playerInputs').addEventListener('input', e => {
-    const inp = e.target.closest('[data-pi]'); if (!inp) return;
-    const i = +inp.dataset.pi, v = inp.value.trim();
-    if (!v) return;
-    state.players[i] = v.slice(0, 18);
-    inp.parentElement.querySelector('.av').textContent = initials(state.players[i]);
-    persist(); renderAll(); writeMetaSoon();
-  });
-  $('#playerInputs').addEventListener('click', e => { const b = e.target.closest('[data-set-photo]'); if (b) { e.preventDefault(); pickPhoto(+b.dataset.setPhoto); } });
-  $('#playerInputs').addEventListener('change', e => { const inp = e.target.closest('[data-pi]'); if (inp && !inp.value.trim()) inp.value = state.players[+inp.dataset.pi]; });
+  bindTeamCard();
   $('#importFile').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f);
