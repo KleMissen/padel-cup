@@ -1,7 +1,7 @@
-/* Service worker til Padel Cup – gør appen installerbar og brugbar uden net.
-   Sider hentes "netværk først" (så man altid får nyeste version), øvrige filer
-   og Google Fonts fra cachen. Live-data (Firebase) går altid direkte på nettet. */
-const CACHE = 'padel-cup-v4'; // hæv nummeret ved større opdateringer
+﻿/* Service worker til Padel Cup â€“ gÃ¸r appen installerbar og brugbar uden net.
+   Sider hentes "netvÃ¦rk fÃ¸rst" (sÃ¥ man altid fÃ¥r nyeste version), Ã¸vrige filer
+   og Google Fonts fra cachen. Live-data (Firebase) gÃ¥r altid direkte pÃ¥ nettet. */
+const CACHE = 'padel-cup-v5'; // hÃ¦v nummeret ved stÃ¸rre opdateringer
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req, { cache: 'no-cache' }) // spørg altid serveren om en nyere version
+      fetch(req, { cache: 'no-cache' }) // spÃ¸rg altid serveren om en nyere version
         .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
         .catch(() => caches.match('./index.html'))
     );

@@ -467,6 +467,42 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px}
 .share-img{width:100%;border-radius:16px;display:block;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -20px rgba(0,0,0,.9)}
 .share-loading{aspect-ratio:4/5;display:grid;place-items:center;color:var(--muted);border-radius:16px;background:rgba(255,255,255,.04)}
 .cast-box{padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(198,255,0,.10),rgba(198,255,0,.02));border:1px solid rgba(198,255,0,.25);margin-bottom:18px}
+/* ---- Login & roller ---- */
+.login{position:fixed;inset:0;z-index:400;overflow-y:auto;display:flex;align-items:center;justify-content:center;
+  padding:max(28px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));
+  background:radial-gradient(120% 70% at 50% 0%,rgba(198,255,0,.16),transparent 60%),radial-gradient(90% 60% at 100% 100%,rgba(0,209,255,.10),transparent 60%),#05070f}
+.login[hidden]{display:none}
+body.locked{overflow:hidden}
+.login-card{width:100%;max-width:400px;animation:pop .5s cubic-bezier(.2,.8,.2,1)}
+.login-logo{width:76px;height:76px;margin:0 auto 14px;border-radius:24px;display:grid;place-items:center;background:rgba(198,255,0,.08);border:1px solid rgba(198,255,0,.3);box-shadow:0 0 50px -10px rgba(198,255,0,.6)}
+.login-logo svg{width:52px;height:52px}
+.login-title{font-family:var(--font-d);font-weight:400;font-size:54px;line-height:.9;text-align:center;color:var(--lime);text-shadow:0 0 30px rgba(198,255,0,.45);margin:0}
+.login-sub{text-align:center;color:var(--muted);margin:8px 0 26px;font-size:15px}
+.login-card .inp{height:54px;font-size:17px}
+.login-msg{min-height:0;font-size:14px;line-height:1.45;margin:2px 0 14px;color:#c3c9de}
+.login-msg:empty{display:none}
+.login-msg.err{color:#ff8ab8}
+.login-msg.info{color:#c3c9de;padding:12px 14px;border-radius:13px;background:rgba(198,255,0,.07);border:1px solid rgba(198,255,0,.22)}
+.login-msg b{color:#fff}
+.pick-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pick-names button{padding:9px 14px;border-radius:999px;font-weight:700;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff}
+.pick-names button:active{transform:scale(.96)}
+.login-foot{text-align:center;color:var(--dim);font-size:12.5px;margin:18px 0 0;line-height:1.5}
+.admin-field{animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.user-btn{padding:0;overflow:hidden}
+.user-btn .av{width:30px;height:30px;font-size:11px}
+.user-btn.admin{border-color:rgba(255,213,74,.55);box-shadow:0 0 18px -6px rgba(255,213,74,.8)}
+.acct{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.acct .av{width:54px;height:54px;font-size:18px}
+.acct b{font-size:20px;display:block}
+.role-tag{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.04em;background:rgba(255,255,255,.07);color:var(--muted)}
+.role-tag.admin{background:rgba(255,213,74,.16);color:var(--gold)}
+.acct-rights{color:#c3c9de;font-size:14px;line-height:1.5;margin:0 0 14px}
+.role-player .nav{grid-template-columns:repeat(3,1fr)}
+.role-player .nav [data-tab="settings"],.role-player .timer-ctrls,.role-player .admin-only{display:none!important}
+.role-player #tName{cursor:default}
+.role-viewer .tv-x{display:none}
+@media (max-width:420px){.top-actions{gap:6px}.icon-btn{width:38px;height:38px;border-radius:12px}.user-btn .av{width:28px;height:28px}#tName{letter-spacing:1px}}
 .tv-opt{padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
 .tv-opt.best{background:linear-gradient(135deg,rgba(198,255,0,.10),rgba(198,255,0,.02));border-color:rgba(198,255,0,.25)}
 .tv-opt .eyebrow{margin-bottom:8px}
@@ -684,6 +720,7 @@ pre.rules{background:#05070f;border:1px solid rgba(255,255,255,.1);border-radius
     </div>
   </div>
   <div class="top-actions">
+    <button class="icon-btn user-btn" id="userBtn" data-action="account" hidden aria-label="Din profil"></button>
     <button class="icon-btn" data-action="share" title="Del / vis på TV (Chromecast, AirPlay)" aria-label="Del eller vis på TV">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v14"/></svg>
     </button>
@@ -852,6 +889,7 @@ pre.rules{background:#05070f;border:1px solid rgba(255,255,255,.1);border-radius
 
 <div id="modalRoot"></div>
 <div id="tv" class="tv hidden" aria-live="polite"></div>
+<div id="login" class="login" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
 <noscript><p style="padding:20px;text-align:center">Denne side kræver JavaScript.</p></noscript>
@@ -1093,6 +1131,31 @@ const Logic = {
     return out;
   },
 
+  /** Normaliserer et navn til sammenligning (store/små bogstaver, accenter, mellemrum). */
+  normName(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); },
+  /** Finder spilleren ud fra det indtastede navn: præcist, ellers entydigt fornavn/begyndelse. -1 hvis ingen/flere. */
+  matchName(players, input) {
+    const q = Logic.normName(input);
+    if (!q) return -1;
+    const exact = players.findIndex(p => Logic.normName(p) === q);
+    if (exact >= 0) return exact;
+    const hits = players.map((p, i) => [Logic.normName(p), i]).filter(([p]) => p.split(' ')[0] === q.split(' ')[0] || p.startsWith(q));
+    return hits.length === 1 ? hits[0][1] : -1;
+  },
+  /** Deterministisk hash (cyrb53 ×2) – samme resultat på alle enheder, også uden crypto.subtle. */
+  hash(str) {
+    const h = seed => {
+      let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+      for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+    };
+    return h(1) + h(7);
+  },
+  /** Admin-koden gemmes kun som hash, bundet til partyet. Store/små bogstaver og mellemrum i enderne er ligegyldige. */
+  adminHash(cup, code) { return Logic.hash(`padelcup|admin|${cup}|${String(code || '').trim().toLowerCase()}`); },
+
   /** Selvtest – bruges af "Kør selvtest" i appen og af Node-testen. */
   selfTest() {
     const out = [];
@@ -1186,6 +1249,21 @@ const Logic = {
     root = Logic.setAtPath(root, '/results/r1c1', null);
     t('Sync: null sletter på sti', !('r1c1' in root.results) && root.meta.name === 'X');
     t('Sync: rod kan nulstilles', Logic.setAtPath(root, '/', null) === null);
+
+    // --- Login ---
+    const pl = ['Marcus', 'Alexander', 'Christian', 'Marcus D', 'Émil'];
+    t('Login: præcist navn', Logic.matchName(pl, 'Alexander') === 1);
+    t('Login: store/små bogstaver og mellemrum', Logic.matchName(pl, '  christian ') === 2);
+    t('Login: præcist navn vinder over fornavn', Logic.matchName(pl, 'marcus') === 0);
+    t('Login: accenter ignoreres', Logic.matchName(pl, 'emil') === 4);
+    t('Login: entydig begyndelse', Logic.matchName(pl, 'alex') === 1);
+    t('Login: ukendt navn afvises', Logic.matchName(pl, 'Ronaldo') === -1);
+    t('Login: tomt navn afvises', Logic.matchName(pl, '') === -1);
+    t('Login: tvetydigt navn afvises', Logic.matchName(['Mads A', 'Mads B'], 'mads') === -1);
+    t('Admin-kode: samme kode giver samme hash', Logic.adminHash('p1', ' Hemmelig ') === Logic.adminHash('p1', 'hemmelig'));
+    t('Admin-kode: forkert kode giver anden hash', Logic.adminHash('p1', 'hemmelig') !== Logic.adminHash('p1', 'hemmelia'));
+    t('Admin-kode: bundet til partyet', Logic.adminHash('p1', 'kode') !== Logic.adminHash('p2', 'kode'));
+    t('Admin-kode: hash er 28 hex-tegn', /^[0-9a-f]{28}$/.test(Logic.adminHash('p1', 'x')));
 
     return out;
   },
@@ -2143,7 +2221,7 @@ async function openShareModal() {
    understøttelse, Firefox) vises en guide til skærmspejling. */
 const Cast = {
   conn: null,
-  url() { return location.origin + location.pathname + '#tv'; },
+  url() { return location.origin + location.pathname + (Sync.cup ? '?tvparty=' + encodeURIComponent(Sync.cup) : '') + '#tv'; },
   supported() { return !!window.PresentationRequest && window.isSecureContext && /^https?:$/.test(location.protocol) && !isIOS(); },
   async start() {
     if (!this.supported()) return openMirrorHelp();
@@ -2167,7 +2245,6 @@ const Cast = {
 function openMirrorHelp(reason) {
   const ios = isIOS(), android = /android/i.test(navigator.userAgent);
   const mac = !ios && /Macintosh/.test(navigator.userAgent);
-  const tvLink = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '') + '/tv';
   const intro = reason === 'none' ? '<p class="warn" style="margin:0 0 14px">Fandt ingen Chromecast på netværket. Er TV’et tændt og på samme wifi?</p>'
     : reason === 'unsupported' ? '<p class="modal-text">Din browser kan ikke caste siden direkte – brug skærmspejling i stedet:</p>' : '';
   const mirror = ios
@@ -2182,16 +2259,12 @@ function openMirrorHelp(reason) {
     ? `<li>Klik på <b>Kontrolcenter</b> i menulinjen → <b>Skærmspejling</b> og vælg dit TV.</li><li>Tryk <b>Åbn TV-tilstand</b> herunder.</li>`
     : `<li>Åbn siden i <b>Chrome</b> eller <b>Edge</b> og tryk <b>Cast til TV</b>.</li><li>Eller tilslut pc’en med <b>HDMI</b> og tryk <b>Åbn TV-tilstand</b>.</li>`;
   const m = openModal(`<h3 class="modal-title">${ios || mac ? 'AirPlay til TV' : 'Vis på TV'}</h3>${intro}
-    <div class="tv-opt best"><div class="eyebrow">Bedst · TV med browser (Samsung, LG, Google TV…)</div>
-      <p>Åbn TV’ets internet-browser og skriv:</p>
-      <div class="tv-link"><code>${esc(tvLink)}</code><button class="btn ghost sm" data-m="copy">Kopiér</button></div>
-      <p class="muted">TV’et viser så selv turneringen i fuld skærm og følger live med – telefonerne er frie.</p></div>
+    ${ios || mac ? '<p class="modal-text">Apple lader ikke hjemmesider sende andet end video over AirPlay – så leaderboardet vises ved at spejle skærmen. Det tager 10 sekunder:</p>' : ''}
     <div class="tv-opt"><div class="eyebrow">${ios || mac ? 'AirPlay / skærmspejling' : 'Skærmspejling'}</div>
       <ol class="guide">${mirror}</ol></div>
     <div class="sm-actions"><button class="btn primary block" data-m="tv">📺 Åbn TV-tilstand</button></div>`);
   m.el.addEventListener('click', async e => {
     if (e.target.closest('[data-m="tv"]')) { modalStack.slice().forEach(x => x.close()); TV.open(); }
-    if (e.target.closest('[data-m="copy"]')) toast((await copyText('https://' + tvLink)) ? '📋 TV-linket er kopieret' : 'Kunne ikke kopiere');
   });
 }
 
@@ -2302,6 +2375,12 @@ const Sync = {
 
   /** Starter sync ud fra: invitationslink (?cup=…&db=…) > gemt opsætning > BUILTIN_SYNC. */
   init() {
+    // Med indbygget database styrer login hvilket party telefonen er koblet på
+    if (Auth.required) {
+      const db = normalizeDb(BUILTIN_SYNC.db), cup = Auth.viewer || (Auth.session && Auth.session.cup);
+      if (cup) { this.configure(db, cup); this.connect({ mode: 'adopt' }); } else this.setStatus('off');
+      return;
+    }
     const cfg = this.savedConfig();
     const q = new URLSearchParams(location.search);
     const linkCup = normalizeCup(q.get('cup'));
@@ -2319,10 +2398,10 @@ const Sync = {
     else this.setStatus('off');
   },
   configure(db, cup) {
-    if (db !== this.db || cup !== this.cup) this.pending = {};
+    const changed = db !== this.db || cup !== this.cup;
     this.db = db; this.cup = cup;
     try { localStorage.setItem(SYNC_KEY, JSON.stringify({ db, cup })); } catch (e) {}
-    this.savePending();
+    if (changed) { this.pending = {}; this.loadPending(); } // henter kun køen, hvis den hører til samme party
   },
   loadPending() {
     try { const p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); if (p && p.db === this.db && p.cup === this.cup && p.items) this.pending = p.items; } catch (e) {}
@@ -2368,6 +2447,12 @@ const Sync = {
     if (this.es) { this.es.close(); this.es = null; }
     clearInterval(this.hbTimer); clearTimeout(this.retryConn);
   },
+  /** Kobler fra uden at slå sync fra (bruges ved log ud). */
+  disconnect() {
+    this.goodbye(); this.closeStream();
+    this.db = null; this.cup = null; this.pending = {}; this.mirror = null; this.ready = false;
+    this.setStatus('off');
+  },
   leave() {
     this.goodbye(); this.closeStream();
     this.db = null; this.cup = null; this.pending = {}; this.mirror = null; this.ready = false;
@@ -2393,9 +2478,9 @@ const Sync = {
   },
   onInitial() {
     const m = this.mirror || {};
-    if (this.mode === 'push' || !m.meta) {
+    if (!Auth.viewer && (this.mode === 'push' || !m.meta)) {
       this.seed(m);
-      if (this.mode === 'push') toast('⚡ Live-turnering oprettet – inviter vennerne!', 3500);
+      if (this.mode === 'push' && !Auth.required) toast('⚡ Live-turnering oprettet – inviter vennerne!', 3500);
     } else if (this.announceJoin) {
       toast(`✓ Forbundet til "${(m.meta && m.meta.name) || 'turneringen'}"`, 3500);
     }
@@ -2418,7 +2503,7 @@ const Sync = {
     this.write('timer', { endsAt: state.timer.endsAt, remaining: state.timer.remaining });
   },
   write(path, value) {
-    if (!this.active) return;
+    if (!this.active || Auth.viewer) return;
     delete this.pending[path]; // flyt bagerst, så rækkefølgen altid er kronologisk
     for (const k of Object.keys(this.pending)) if (k.startsWith(path + '/')) delete this.pending[k];
     this.pending[path] = { v: value === undefined || value === null ? null : JSON.parse(JSON.stringify(value)) };
@@ -2455,6 +2540,7 @@ const Sync = {
   },
   applyMirror(initial = false) {
     if (!this.ready) return;
+    Auth.check(this.view());
     const before = state;
     const next = remoteToState(this.view(), before);
     if (JSON.stringify(next) === JSON.stringify(before)) { renderSyncPill(); return; }
@@ -2512,11 +2598,11 @@ function renderSyncCard() {
     el.innerHTML = `<h3 class="card-title">Live-sync <small>Fælles turnering for alle</small></h3>
       <div class="sync-status ${st}"><i class="sd ${st}"></i><div><b>${esc(label)}</b>
         <small>${n ? `👀 ${n} ${n === 1 ? 'enhed' : 'enheder'} følger med lige nu` : 'Venter på andre enheder'}${pend ? ` · ${pend} ${pend === 1 ? 'ændring' : 'ændringer'} venter` : ''}</small></div></div>
-      <div class="cup-code"><div class="eyebrow">Turneringskode</div><b>${esc(Sync.cup)}</b></div>
+      <div class="cup-code"><div class="eyebrow">${Auth.required ? 'Party-kode' : 'Turneringskode'}</div><b>${esc(Sync.cup)}</b></div>
       <div class="btn-stack">
         <button class="btn primary block" data-action="invite">📤 Inviter vennerne (del link)</button>
         <button class="btn ghost block" data-action="copy-invite">🔗 Kopiér invitationslink</button>
-        <button class="btn danger block sm" data-action="leave-sync">Afbryd live-sync på denne telefon</button>
+        ${Auth.required ? '<button class="btn danger block sm" data-action="logout">Log ud på denne telefon</button>' : '<button class="btn danger block sm" data-action="leave-sync">Afbryd live-sync på denne telefon</button>'}
       </div>
       ${location.protocol === 'file:' ? '<p class="warn">⚠️ Siden er åbnet som en fil. Læg den online (fx Netlify), så vennerne kan åbne invitationslinket.</p>' : ''}`;
   } else {
@@ -2602,12 +2688,230 @@ function registerPWA() {
 }
 
 /* =====================================================================
+   12d. LOGIN & ROLLER
+   - Man logger ind med sit navn + party-koden. Party-koden er partyets nøgle i
+     databasen (cups/<kode>), så uden koden kan man hverken se eller ændre noget.
+   - Marcus (spiller nr. 1) er admin og skal derudover bruge en admin-kode.
+     Kun admin kan åbne indstillinger, styre timeren og omdøbe. Alle andre kan
+     indtaste resultater og live-score.
+   - ?tvparty=<kode> bruges af Chromecast: ren TV-visning, skriver aldrig.
+   ===================================================================== */
+const SESSION_KEY = 'padelcup.session', LAST_LOGIN_KEY = 'padelcup.lastLogin';
+const ADMIN_ID = 0; // Marcus
+
+const Auth = {
+  session: null, viewer: null,
+  get required() { return !!normalizeDb(BUILTIN_SYNC.db); },
+  load() {
+    const tvp = normalizeCup(new URLSearchParams(location.search).get('tvparty'));
+    if (tvp && this.required) { this.viewer = tvp; return; }
+    try {
+      const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (s && normalizeCup(s.cup) === s.cup && Number.isInteger(s.pid) && s.pid >= 0 && s.pid < N_PLAYERS) this.session = s;
+    } catch (e) {}
+  },
+  save(s) { this.session = s; try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {} applyRole(); },
+  loggedIn() { return !this.required || !!this.session || !!this.viewer; },
+  isAdmin() { return !this.required || !!(this.session && this.session.admin); },
+  /** Skifter Marcus sin admin-kode på én telefon, mister de andre telefoner admin-adgangen. */
+  check(view) {
+    if (!this.session || !this.session.admin) return;
+    const h = view && view.auth && view.auth.admin;
+    if (h && h !== this.session.adminHash) { this.save({ ...this.session, admin: false, adminHash: null }); toast('🔒 Admin-koden er ændret – log ind igen for at være admin', 4500); }
+  },
+  logout() {
+    Sync.disconnect();
+    this.session = null;
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    if (TV.isOpen) TV.close();
+    modalStack.slice().forEach(m => m.close());
+    applyRole(); renderLogin();
+  },
+};
+
+function applyRole() {
+  const admin = Auth.isAdmin();
+  document.body.classList.toggle('role-player', Auth.required && !admin);
+  document.body.classList.toggle('role-viewer', !!Auth.viewer);
+  const u = $('#userBtn');
+  if (u) {
+    const s = Auth.session;
+    u.hidden = !(Auth.required && s);
+    if (s) {
+      u.innerHTML = avatar(s.pid);
+      u.classList.toggle('admin', !!s.admin);
+      u.title = `Logget ind som ${state.players[s.pid]}${s.admin ? ' (admin)' : ''}`;
+    }
+  }
+  $('#tName').title = admin ? 'Klik for at omdøbe turneringen' : '';
+  if (!admin && currentTab === 'settings') switchTab('matches');
+}
+
+const adminOnly = fn => (...a) => { if (!Auth.isAdmin()) { toast('🔒 Det er kun Marcus (admin), der kan det'); return; } return fn(...a); };
+
+function playersOf(meta) {
+  const p = meta && meta.players;
+  const arr = Array.isArray(p) ? p : p && typeof p === 'object' ? Object.keys(p).sort((a, b) => a - b).map(k => p[k]) : null;
+  return arr && arr.length === N_PLAYERS ? arr.map(String) : null;
+}
+
+let loginBusy = false;
+function renderLogin() {
+  const el = $('#login');
+  const show = !Auth.loggedIn();
+  el.hidden = !show;
+  document.body.classList.toggle('locked', show);
+  if (!show) { el.innerHTML = ''; return; }
+  if (el.firstChild) return;
+  let last = {};
+  try { last = JSON.parse(localStorage.getItem(LAST_LOGIN_KEY) || '{}') || {}; } catch (e) {}
+  const linkCode = new URLSearchParams(location.search).get('cup') || '';
+  el.innerHTML = `<form class="login-card" id="loginForm" novalidate>
+      <div class="login-logo"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#C6FF00"/><path d="M9 10c7 5 7 15 0 20M31 10c-7 5-7 15 0 20" stroke="#05070f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+      <h1 class="login-title">PADEL CUP</h1>
+      <p class="login-sub">Log ind for at følge med og taste scorer</p>
+      <label class="field"><span>Dit navn</span><input class="inp" id="lgName" value="${esc(last.name || '')}" placeholder="fx Christian" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" maxlength="30"></label>
+      <label class="field"><span>Party-kode</span><input class="inp" id="lgCode" value="${esc(linkCode || last.code || '')}" placeholder="Koden fra Marcus" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="40"></label>
+      <div id="lgAdmin"></div>
+      <div id="lgMsg" class="login-msg" role="alert"></div>
+      <button class="btn primary block" id="lgBtn" type="submit">Log ind</button>
+      <p class="login-foot">Marcus er admin. Alle andre kan indtaste resultater og live-score.</p>
+    </form>`;
+  const form = $('#loginForm');
+  form.addEventListener('submit', e => { e.preventDefault(); doLogin(); });
+  form.addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]');
+    if (b) { $('#lgName').value = b.dataset.pick; doLogin(); }
+  });
+  // Skifter man navn eller kode, skal admin-trinnet startes forfra
+  form.addEventListener('input', e => { if (e.target.id !== 'lgAdminCode' && e.target.id !== 'lgAdminCode2') { $('#lgAdmin').innerHTML = ''; $('#lgBtn').textContent = 'Log ind'; } });
+  setTimeout(() => (last.name ? $('#lgCode') : $('#lgName')).focus(), 80);
+}
+
+async function doLogin() {
+  if (loginBusy) return;
+  const btn = $('#lgBtn'), msgEl = $('#lgMsg');
+  const msg = (html, cls = 'err') => { msgEl.className = 'login-msg ' + cls; msgEl.innerHTML = html; };
+  const name = $('#lgName').value.trim(), rawCode = $('#lgCode').value.trim(), cup = normalizeCup(rawCode);
+  if (!name) { msg('Skriv dit navn.'); return $('#lgName').focus(); }
+  if (cup.length < 3) { msg('Skriv party-koden (mindst 3 tegn).'); return $('#lgCode').focus(); }
+  const db = normalizeDb(BUILTIN_SYNC.db);
+  loginBusy = true; btn.disabled = true; const label = btn.textContent; btn.textContent = 'Tjekker…';
+  try {
+    const get = path => fetch(`${db}/cups/${cup}/${path}.json`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    const [meta, auth] = await Promise.all([get('meta'), get('auth')]);
+    const exists = !!meta;
+    const players = (exists && playersOf(meta)) || [...state.players];
+    const pid = Logic.matchName(players, name);
+    if (pid < 0) {
+      msg(`Fandt ikke “${esc(name)}”${exists ? ' i partyet' : ''}. Tryk på dit navn:
+        <div class="pick-names">${players.map(p => `<button type="button" data-pick="${esc(p)}">${esc(p)}</button>`).join('')}</div>`);
+      return;
+    }
+    if (pid !== ADMIN_ID) {
+      if (!exists) { msg(`Der findes intet party med koden <b>${esc(cup)}</b>. Tjek koden – eller spørg Marcus.`); return; }
+      return finishLogin({ cup, rawCode, pid, players, admin: false });
+    }
+    // --- Marcus: kræver admin-kode ---
+    const adminHash = auth && typeof auth.admin === 'string' ? auth.admin : null;
+    const box = $('#lgAdmin');
+    const mode = !exists ? 'create' : adminHash ? 'verify' : 'set';
+    if (box.dataset.mode !== mode || !$('#lgAdminCode')) {
+      box.dataset.mode = mode;
+      box.innerHTML = mode === 'verify'
+        ? `<label class="field admin-field"><span>Admin-kode</span><input class="inp" id="lgAdminCode" type="password" autocomplete="current-password" enterkeyhint="go"></label>`
+        : `<label class="field admin-field"><span>Vælg en admin-kode (mindst 4 tegn)</span><input class="inp" id="lgAdminCode" type="password" autocomplete="new-password" enterkeyhint="next"></label>
+           <label class="field admin-field"><span>Gentag admin-koden</span><input class="inp" id="lgAdminCode2" type="password" autocomplete="new-password" enterkeyhint="go"></label>`;
+      msg(mode === 'verify' ? `Hej ${esc(players[pid])} 👑 Skriv din admin-kode.`
+        : mode === 'create' ? `Partyet <b>${esc(cup)}</b> findes ikke endnu. Som admin kan du oprette det nu – vælg en admin-kode, som kun du kender. Del derefter party-koden med de andre.`
+        : `Partyet har ingen admin-kode endnu. Vælg en, som kun du kender.`, 'info');
+      btn.textContent = mode === 'create' ? 'Opret party' : 'Log ind som admin';
+      setTimeout(() => $('#lgAdminCode').focus(), 50);
+      return;
+    }
+    const code = $('#lgAdminCode').value;
+    if (mode === 'verify') {
+      if (Logic.adminHash(cup, code) !== adminHash) { msg('Forkert admin-kode.'); $('#lgAdminCode').select(); return; }
+      return finishLogin({ cup, rawCode, pid, players, admin: true, adminHash });
+    }
+    if (code.trim().length < 4) { msg('Admin-koden skal være mindst 4 tegn.'); return $('#lgAdminCode').focus(); }
+    if (code !== $('#lgAdminCode2').value) { msg('De to admin-koder er ikke ens.'); return $('#lgAdminCode2').focus(); }
+    return finishLogin({ cup, rawCode, pid, players, admin: true, adminHash: Logic.adminHash(cup, code), setAdmin: true, create: !exists });
+  } catch (e) {
+    msg('Kunne ikke nå serveren. Tjek din internetforbindelse og prøv igen.');
+  } finally {
+    loginBusy = false; btn.disabled = false;
+    if (btn.textContent === 'Tjekker…') btn.textContent = label;
+  }
+}
+
+function finishLogin({ cup, rawCode, pid, players, admin, adminHash = null, setAdmin = false, create = false }) {
+  try { localStorage.setItem(LAST_LOGIN_KEY, JSON.stringify({ name: players[pid], code: rawCode })); } catch (e) {}
+  const prevCup = (() => { try { return (JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}).cup; } catch (e) { return null; } })();
+  if (create) {
+    // Nyt party: behold navne og indstillinger, men start uden resultater
+    state.results = {}; state.timer = { endsAt: null, remaining: state.settings.roundMinutes * 60, firedFor: null };
+  } else if (prevCup !== cup) {
+    // Andet party end sidst: vis ikke gamle data, mens det nye hentes
+    state = { ...defaultState(), settings: state.settings, players };
+  }
+  persist();
+  Auth.save({ cup, pid, admin, adminHash });
+  Sync.configure(normalizeDb(BUILTIN_SYNC.db), cup);
+  if (setAdmin) Sync.write('auth', { admin: adminHash });
+  Sync.connect({ mode: create ? 'push' : 'adopt' });
+  renderLogin(); renderAll(); renderSettings(); switchTab('matches');
+  toast(create ? `⚡ Partyet “${cup}” er oprettet – del koden med de andre` : `👋 Hej ${players[pid]}${admin ? ' – du er admin 👑' : ''}`, 3500);
+  if (location.hash === '#tv') TV.open();
+}
+
+function openAccount() {
+  const s = Auth.session; if (!s) return;
+  const m = openModal(`<h3 class="modal-title">Din profil</h3>
+    <div class="acct">${avatar(s.pid)}<div><b>${nm(s.pid)}</b><span class="role-tag ${s.admin ? 'admin' : ''}">${s.admin ? '👑 Admin' : 'Spiller'}</span></div></div>
+    <p class="acct-rights">${s.admin ? 'Du kan styre alt: indstillinger, timer, navne og resultater.' : 'Du kan indtaste resultater og live-score i alle kampe. Indstillinger og timer styres af Marcus.'}</p>
+    <div class="cup-code"><div class="eyebrow">Party-kode</div><b>${esc(s.cup)}</b></div>
+    <div class="sm-actions">
+      ${s.admin ? '<button class="btn ghost block" data-acc="pin">🔑 Skift admin-kode</button>' : ''}
+      <button class="btn danger block" data-acc="out">Log ud</button>
+    </div>`);
+  m.el.addEventListener('click', async e => {
+    const a = e.target.closest('[data-acc]')?.dataset.acc;
+    if (a === 'out') {
+      const pend = Object.keys(Sync.pending).length;
+      if (pend && !(await confirmDialog({ title: 'Log ud?', text: `${pend} ${pend === 1 ? 'ændring er' : 'ændringer er'} ikke sendt endnu (ingen forbindelse). Logger du ud nu, går de tabt.`, ok: 'Log ud', danger: true }))) return;
+      Auth.logout(); toast('Du er logget ud');
+    }
+    if (a === 'pin') { m.close(); changeAdminCode(); }
+  });
+}
+
+function changeAdminCode() {
+  const m = openModal(`<h3 class="modal-title">Skift admin-kode</h3>
+    <label class="field"><span>Ny admin-kode (mindst 4 tegn)</span><input class="inp" id="pin1" type="password" autocomplete="new-password"></label>
+    <label class="field"><span>Gentag koden</span><input class="inp" id="pin2" type="password" autocomplete="new-password"></label>
+    <div class="sm-actions"><button class="btn primary block" data-pin="save">Gem admin-kode</button></div>`);
+  setTimeout(() => $('#pin1', m.el).focus(), 60);
+  m.el.addEventListener('click', e => {
+    if (!e.target.closest('[data-pin="save"]')) return;
+    const a = $('#pin1', m.el).value, b = $('#pin2', m.el).value;
+    if (a.trim().length < 4) return toast('Koden skal være mindst 4 tegn');
+    if (a !== b) return toast('De to koder er ikke ens');
+    const h = Logic.adminHash(Auth.session.cup, a);
+    Auth.save({ ...Auth.session, adminHash: h });
+    Sync.write('auth', { admin: h });
+    m.close(); toast('🔑 Admin-koden er skiftet');
+  });
+}
+
+/* =====================================================================
    13. NAVIGATION, EVENTS & INIT
    ===================================================================== */
 let currentTab = 'matches';
 
 function switchTab(tab) {
   if (!['matches', 'leaderboard', 'stats', 'settings'].includes(tab)) tab = 'matches';
+  if (tab === 'settings' && !Auth.isAdmin()) tab = 'matches';
   currentTab = tab;
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
   $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -2632,10 +2936,12 @@ function renderAll() {
   $('#btnCelebrate').hidden = !D.finished;
   Timer.render();
   if (TV.isOpen) TV.render(D);
+  applyRole();
   return D;
 }
 
 function editNameInline() {
+  if (!Auth.isAdmin()) return;
   const h = $('#tName');
   const inp = document.createElement('input');
   inp.className = 'name-edit'; inp.value = state.name; inp.maxLength = 40;
@@ -2652,6 +2958,8 @@ function editNameInline() {
 }
 
 const actions = {
+  account: () => openAccount(),
+  logout: () => { Auth.logout(); toast('Du er logget ud'); },
   share: () => openShareModal(),
   tv: () => TV.open(),
   celebrate: () => showCelebration(),
@@ -2702,12 +3010,16 @@ const actions = {
   },
 };
 
+// Handlinger som kun admin (Marcus) må udføre
+['export', 'import', 'reset-results', 'reset-all', 'sync-guide', 'create-sync', 'join-sync', 'invite', 'copy-invite', 'leave-sync', 'selftest']
+  .forEach(k => { actions[k] = adminOnly(actions[k]); });
+
 function bindEvents() {
   $('#nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { haptic(5); switchTab(b.dataset.tab); } });
   $('#tName').addEventListener('click', editNameInline);
   $('#rounds').addEventListener('click', e => { const b = e.target.closest('[data-match]'); if (b) openScoreModal(b.dataset.match); });
   $('#liveTicker').addEventListener('click', e => { const b = e.target.closest('[data-match]'); if (b) openScoreModal(b.dataset.match); });
-  $('#logoBtn').addEventListener('click', () => { switchTab('settings'); setTimeout(() => $('#syncCard').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120); });
+  $('#logoBtn').addEventListener('click', () => { if (!Auth.isAdmin()) return openAccount(); switchTab('settings'); setTimeout(() => $('#syncCard').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120); });
 
   // Globale handlinger og profiler
   document.addEventListener('click', e => {
@@ -2724,9 +3036,9 @@ function bindEvents() {
   });
 
   // Timer
-  $('#tToggle').addEventListener('click', () => Timer.toggle());
-  $('#tReset').addEventListener('click', () => Timer.reset());
-  $('#tAdd').addEventListener('click', () => Timer.add(60));
+  $('#tToggle').addEventListener('click', adminOnly(() => Timer.toggle()));
+  $('#tReset').addEventListener('click', adminOnly(() => Timer.reset()));
+  $('#tAdd').addEventListener('click', adminOnly(() => Timer.add(60)));
 
   // Indstillinger
   $('#setName').addEventListener('change', e => { const v = e.target.value.trim(); if (v) { state.name = v.slice(0, 40); commit(); writeMetaSoon(0); } else e.target.value = state.name; });
@@ -2754,7 +3066,7 @@ function bindEvents() {
 
   // TV-styring
   $('#tv').addEventListener('click', e => {
-    if (e.target.closest('[data-tv-close]')) return TV.close();
+    if (e.target.closest('[data-tv-close]')) return Auth.viewer ? null : TV.close();
     if (e.target.closest('[data-tv-portrait]')) { TV.portraitOk = true; $('#tv').classList.add('portrait-ok'); return; }
     const s = e.target.closest('[data-tv-slide]'); if (s) TV.go(+s.dataset.tvSlide);
   });
@@ -2762,7 +3074,7 @@ function bindEvents() {
   // Tastatur
   document.addEventListener('keydown', e => {
     if (TV.isOpen) {
-      if (e.key === 'Escape') TV.close();
+      if (e.key === 'Escape' && !Auth.viewer) TV.close();
       if (e.key === 'ArrowRight') TV.go(TV.slide + 1);
       if (e.key === 'ArrowLeft') TV.go(TV.slide - 1);
       return;
@@ -2778,7 +3090,7 @@ function bindEvents() {
 
   // Synk mellem faner på samme enhed (fx TV-fane + indtastningsfane)
   addEventListener('storage', e => { if (e.key === STORAGE_KEY) { state = loadState(); renderAll(); if (currentTab === 'settings') renderSettings(); } });
-  addEventListener('hashchange', () => { if (location.hash === '#tv' && !TV.isOpen) TV.open(); });
+  addEventListener('hashchange', () => { if (location.hash === '#tv' && !TV.isOpen && Auth.loggedIn()) TV.open(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) Timer.render(); Sync.onVisibility(); });
   addEventListener('online', () => { if (Sync.active) { if (!Sync.es) Sync.connect({ mode: Sync.mode }); Sync.flush(); } });
   addEventListener('pagehide', () => Sync.goodbye());
@@ -2787,15 +3099,18 @@ function bindEvents() {
 }
 
 function init() {
+  Auth.load();
   bindEvents();
   Sync.init();
+  applyRole();
+  renderLogin();
   renderSettings();
   let tab = 'matches';
   try { tab = sessionStorage.getItem('padel.tab') || 'matches'; } catch (e) {}
   renderAll();
   switchTab(tab);
   setInterval(() => { Timer.tick(); TV.tick(); }, 250);
-  if (location.hash === '#tv') TV.open();
+  if ((location.hash === '#tv' && Auth.loggedIn()) || Auth.viewer) TV.open();
   registerPWA();
   // Rul til den aktuelle runde på telefonen
   const cur = Logic.currentRound(state.results);
